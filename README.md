@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Optima Focus
 
-## Getting Started
+A Pomodoro timer and task planner. Timers, tasks, recurring schedules, task templates, project goals, and a calendar view, all in the browser.
 
-First, run the development server:
+Live site: [https://uzomaolive.github.io/optima-focus-app/](https://uzomaolive.github.io/optima-focus-app/)
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Pomodoro timer with work, short break, and long break sessions
+- Task list with priorities, estimates, and completion tracking
+- Recurring tasks for daily, weekly, and selected days
+- Task templates for repeatable work
+- Project goals with progress tracking
+- Calendar view for planning and reviewing sessions
+- Dark mode
 
-## Learn More
+## Data
 
-To learn more about Next.js, take a look at the following resources:
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, and history. Clearing site data removes it.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The site is a fully static Next.js export hosted on GitHub Pages. Pushing to `main` runs `.github/workflows/deploy-pages.yml`, which builds the `out/` directory and publishes it.
 
-## Deploy on Vercel
+To build the export locally the same way the workflow does:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The base path matches the repository name. GitHub Pages must be configured with **Source: GitHub Actions** in the repository settings.
+
+## Stack
+
+- Next.js 16 (App Router, static export)
+- React 19
+- Tailwind CSS 4
+- Framer Motion
