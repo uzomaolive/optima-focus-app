@@ -467,9 +467,9 @@ export default function Calendar() {
   const monthName = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="flex h-screen bg-[var(--background)] transition-colors duration-300">
+    <div className="flex min-h-screen flex-col bg-[var(--background)] transition-colors duration-300 md:h-screen md:flex-row">
       {/* Left Sidebar - Projects */}
-      <div className="w-56 bg-[var(--surface)] border-r border-[var(--border)] flex flex-col transition-colors duration-300">
+      <div className="order-2 flex w-full flex-col border-b border-[var(--border)] bg-[var(--surface)] transition-colors duration-300 md:order-none md:w-56 md:border-b-0 md:border-r">
         <div className="p-6 border-b border-[var(--border)]">
           <h2 className="text-lg font-bold text-[var(--foreground)]">Projects</h2>
         </div>
@@ -554,10 +554,10 @@ export default function Calendar() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+      <div className="order-1 flex min-w-0 flex-1 flex-col md:order-none">
         {/* Top Bar */}
-        <div className="bg-[var(--surface)] border-b border-[var(--border)] px-6 py-4 flex items-center justify-between transition-colors duration-300">
-          <div className="flex items-center gap-4">
+        <div className="bg-[var(--surface)] border-b border-[var(--border)] px-4 py-4 flex flex-wrap items-center justify-between gap-3 transition-colors duration-300 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1))}
               className="p-2 rounded-lg hover:bg-[var(--surface-secondary)] transition text-[var(--foreground)]"
@@ -576,21 +576,21 @@ export default function Calendar() {
                 setCurrentDate(new Date());
                 setSelectedDate(today);
               }}
-              className="ml-4 px-4 py-2 rounded-lg bg-[var(--surface-secondary)] hover:bg-[var(--border)] text-[var(--foreground)] text-sm font-medium transition"
+              className="ml-1 px-3 py-2 rounded-lg bg-[var(--surface-secondary)] hover:bg-[var(--border)] text-[var(--foreground)] text-sm font-medium transition sm:ml-4 sm:px-4"
             >
               Today
             </button>
           </div>
         </div>
 
-        <div className="flex flex-1 overflow-hidden">
+        <div className="flex flex-col md:flex-1 md:flex-row md:overflow-hidden">
           {/* Calendar Grid */}
-          <div className="flex-1 overflow-auto p-6">
+          <div className="flex-1 overflow-auto p-2 sm:p-6">
             {renderCalendarGrid()}
           </div>
 
           {/* Right Sidebar - Task Details */}
-          <div className="w-96 bg-[var(--surface)] border-l border-[var(--border)] flex flex-col transition-colors duration-300">
+          <div className="flex w-full flex-col border-t border-[var(--border)] bg-[var(--surface)] transition-colors duration-300 md:w-96 md:border-t-0 md:border-l">
             <div className="border-b border-[var(--border)] p-6 flex items-center justify-between">
               <h3 className="text-lg font-bold text-[var(--foreground)]">
                 {selectedDate && new Date(selectedDate).toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric' })}
