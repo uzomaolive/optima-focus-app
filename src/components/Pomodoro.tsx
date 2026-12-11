@@ -4,6 +4,24 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// iOS Safari does not expose the Notification API outside installed web apps,
+// and some WebKit builds throw when constructing one. Feature detect and contain
+// failures so a missing API never takes the whole app down.
+const notificationsAvailable = () =>
+  typeof window !== 'undefined' &&
+  'Notification' in window &&
+  typeof window.Notification !== 'undefined';
+
+const showNotification = (title: string, body: string) => {
+  if (!notificationsAvailable() || Notification.permission !== 'granted') return;
+
+  try {
+    new Notification(title, { body });
+  } catch (error) {
+    console.warn('Could not show notification:', error);
+  }
+};
+
 type Mode = 'focus' | 'short' | 'long';
 type RepeatType = 'none' | 'daily' | 'weekly' | 'specific';
 
@@ -141,8 +159,12 @@ export default function Pomodoro() {
 
   // Request notification permissions on mount
   useEffect(() => {
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
+    if (!notificationsAvailable() || Notification.permission !== 'default') return;
+
+    try {
+      Notification.requestPermission()?.catch(() => {});
+    } catch (error) {
+      console.warn('Could not request notification permission:', error);
     }
   }, []);
 
@@ -157,9 +179,7 @@ export default function Pomodoro() {
         let changed = false;
         const updated = prev.map(task => {
           if (!task.completed && task.scheduledDate === today && task.scheduledTime === currentTime && !task.reminderSent) {
-            if (Notification.permission === 'granted') {
-              new Notification('Task Reminder', { body: `Time for: ${task.title}` });
-            }
+            showNotification('Task Reminder', `Time for: ${task.title}`);
             changed = true;
             return { ...task, reminderSent: true };
           }
@@ -459,9 +479,7 @@ export default function Pomodoro() {
       }
     }
     resetTimer(mode === 'focus' ? 'short' : 'focus');
-    if (Notification.permission === 'granted') {
-      new Notification('Timer Finished!', { body: mode === 'focus' ? 'Break time!' : 'Back to focus!' });
-    }
+    showNotification('Timer Finished!', mode === 'focus' ? 'Break time!' : 'Back to focus!');
   };
 
   const toggleTimer = () => setIsActive(!isActive);
@@ -482,9 +500,9 @@ export default function Pomodoro() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] selection:bg-[var(--accent-soft)] selection:text-[var(--accent)] transition-colors duration-1000">
-      <div className="max-w-xl mx-auto pt-16 px-6 pb-24">
+      <div className="max-w-xl mx-auto pt-10 px-4 pb-24 sm:pt-16 sm:px-6">
         {/* Navigation / Header */}
-        <header className="flex justify-between items-center mb-12">
+        <header className="flex flex-wrap justify-between items-center gap-3 mb-12">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-[var(--surface)] flex items-center justify-center shadow-sm border border-[var(--border)]">
               <Clock className="w-5 h-5 text-[var(--accent)]" />
@@ -494,6 +512,7 @@ export default function Pomodoro() {
           <div className="flex gap-2">
             <button 
               onClick={() => setActiveSection(activeSection === 'focus' ? 'schedule' : 'focus')}
+              aria-label="Schedule"
               className={`flex items-center gap-2 p-2.5 rounded-xl transition-all shadow-sm ${
                 activeSection === 'schedule' 
                   ? 'bg-[var(--accent)] text-white' 
@@ -501,7 +520,7 @@ export default function Pomodoro() {
               }`}
             >
               <Calendar className="w-5 h-5" />
-              <span className="text-sm font-bold uppercase tracking-tight pr-1">Schedule</span>
+              <span className="hidden text-sm font-bold uppercase tracking-tight pr-1 sm:inline">Schedule</span>
             </button>
             <button 
               onClick={() => setIsHistoryOpen(true)}
@@ -523,7 +542,7 @@ export default function Pomodoro() {
             {/* Floating Timer Card */}
             <motion.div 
               layout
-              className="timer-card rounded-[2rem] p-10 mb-12 relative overflow-hidden text-center"
+              className="timer-card rounded-[1.5rem] p-5 mb-12 relative overflow-hidden text-center sm:rounded-[2rem] sm:p-10"
             >
               {/* Progress bar background */}
           <div className="absolute top-0 left-0 w-full h-1 bg-black/[0.02] dark:bg-white/[0.03]">
@@ -534,12 +553,12 @@ export default function Pomodoro() {
             />
           </div>
 
-          <div className="flex justify-center gap-1.5 mb-10 p-1 bg-[var(--surface-secondary)] rounded-2xl w-fit mx-auto border border-[var(--border)]">
+          <div className="flex justify-center gap-1 sm:gap-1.5 mb-8 sm:mb-10 p-1 bg-[var(--surface-secondary)] rounded-2xl w-fit mx-auto border border-[var(--border)]">
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <button
                 key={m}
                 onClick={() => resetTimer(m)}
-                className={`px-6 py-2 rounded-xl text-sm font-bold transition-all ${
+                className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all sm:px-6 sm:text-sm ${
                   mode === m 
                     ? 'bg-[var(--accent)] text-white shadow-sm' 
                     : 'text-[var(--foreground)] opacity-70 hover:opacity-100 hover:bg-[var(--surface)]'
@@ -554,16 +573,16 @@ export default function Pomodoro() {
             key={`${mode}-${timeLeft}`}
             initial={{ y: 5, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="text-[9.5rem] font-black text-[var(--foreground)] tabular-nums leading-none tracking-tighter mb-12"
+            className="text-[clamp(4rem,20vw,9.5rem)] font-black text-[var(--foreground)] tabular-nums leading-none tracking-tighter mb-8 sm:mb-12"
           >
             {formatTime(timeLeft)}
           </motion.h2>
 
-          <div className="flex items-center justify-center gap-6">
+          <div className="flex items-center justify-center gap-3 sm:gap-6">
             <motion.button
               whileTap={{ scale: 0.95 }}
               onClick={toggleTimer}
-              className={`h-16 px-14 rounded-2xl text-xl font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5 ${
+              className={`h-14 px-8 rounded-2xl text-lg font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5 sm:h-16 sm:px-14 sm:text-xl ${
                 isActive 
                   ? 'bg-[var(--foreground)] text-[var(--surface)]' 
                   : 'bg-[var(--accent)] text-white'
@@ -577,7 +596,7 @@ export default function Pomodoro() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 onClick={() => handleTimerComplete()}
-                className="w-16 h-16 rounded-2xl bg-[var(--surface-secondary)] flex items-center justify-center text-[var(--foreground)] opacity-70 hover:opacity-100 transition-colors"
+                className="w-14 h-14 rounded-2xl bg-[var(--surface-secondary)] flex items-center justify-center text-[var(--foreground)] opacity-70 hover:opacity-100 transition-colors sm:w-16 sm:h-16"
               >
                 <SkipForward className="w-6 h-6 fill-current" />
               </motion.button>
