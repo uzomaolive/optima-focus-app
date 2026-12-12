@@ -2,7 +2,15 @@
 
 import React, { useState } from 'react';
 import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
-import { dayKey, focusMinutesFor, formatMinutes, loadFocusMinutes, loadHistory } from '@/lib/focusData';
+import Dashboard from '@/components/Dashboard';
+import {
+  dayKey,
+  focusMinutesFor,
+  formatMinutes,
+  loadFocusMinutes,
+  loadHistory,
+  loadTasks,
+} from '@/lib/focusData';
 
 type WeekDay = {
   key: string;
@@ -29,9 +37,13 @@ export default function World({
 }) {
   // The World tab only mounts on the client, so reading saved data in the
   // initializer cannot cause a hydration mismatch.
-  const [data] = useState(() => ({ history: loadHistory(), focus: loadFocusMinutes() }));
+  const [data] = useState(() => ({
+    history: loadHistory(),
+    focus: loadFocusMinutes(),
+    tasks: loadTasks(),
+  }));
 
-  const { history, focus } = data;
+  const { history, focus, tasks } = data;
   const todayKey = dayKey();
   const todayEntry = history.find((entry) => entry.date === todayKey);
   const todayMinutes = focusMinutesFor(todayEntry, focus);
@@ -163,6 +175,8 @@ export default function World({
             detail={`${totalSessions} ${totalSessions === 1 ? 'session' : 'sessions'}, ${totalTasks} ${totalTasks === 1 ? 'task' : 'tasks'}`}
           />
         </section>
+
+        <Dashboard history={history} tasks={tasks} focus={focus} />
 
       </div>
     </main>

@@ -209,6 +209,13 @@ export default function Pomodoro() {
     setHydrated(true);
   }, []);
 
+  // Other views can add or edit tasks while this view stays mounted.
+  useEffect(() => {
+    const reloadTasks = () => setTasks(initializeTasks());
+    window.addEventListener('optima:tasks-changed', reloadTasks);
+    return () => window.removeEventListener('optima:tasks-changed', reloadTasks);
+  }, []);
+
   // Request notification permissions on mount
   useEffect(() => {
     if (!notificationsAvailable() || Notification.permission !== 'default') return;
