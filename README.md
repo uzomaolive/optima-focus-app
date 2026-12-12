@@ -16,6 +16,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Features
 
 - Your Little World: a room with a plant that grows from your focus minutes
+- Virtual Study Companion: Momo studies with you and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
 - GitHub-style focus heatmap for the last year
@@ -42,6 +43,8 @@ Open [http://localhost:3000](http://localhost:3000).
 The World tab turns your focus history into a room. The plant grows through six stages based on lifetime focus minutes: Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree. Active days in the last week add flowers, and every 100 focus minutes adds a level. The room reads the same history as Insights, so there is no second copy of your data.
 
 Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap. The heatmap scrolls sideways on small screens.
+
+Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo reads along with you. During breaks, Momo relaxes with a mug. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
 
 The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
 

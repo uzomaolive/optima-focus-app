@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
+import CompanionAvatar from '@/components/Companion';
+import type { CompanionState } from '@/components/Companion';
 import { loadInterruptions } from '@/lib/interruptions';
+import { loadTimerState } from '@/lib/timerState';
+import type { SharedTimerState } from '@/lib/timerState';
 import {
   dayKey,
   focusMinutesFor,
@@ -46,6 +50,25 @@ export default function World({
   }));
 
   const { history, focus, tasks, interruptions } = data;
+  const [timerState, setTimerState] = useState<SharedTimerState>(() => loadTimerState());
+
+  useEffect(() => {
+    const handleTimerState = (event: Event) => {
+      const next = (event as CustomEvent<SharedTimerState>).detail;
+      if (next) setTimerState(next);
+    };
+
+    window.addEventListener('optima:timer-state', handleTimerState);
+    return () => window.removeEventListener('optima:timer-state', handleTimerState);
+  }, []);
+
+  const companionState: CompanionState = timerState.celebrating
+    ? 'celebrating'
+    : timerState.active
+      ? timerState.mode === 'focus'
+        ? 'studying'
+        : 'break'
+      : 'idle';
   const todayKey = dayKey();
   const todayEntry = history.find((entry) => entry.date === todayKey);
   const todayMinutes = focusMinutesFor(todayEntry, focus);
@@ -105,7 +128,7 @@ export default function World({
         </header>
 
         <section className="overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-          <RoomScene stage={stageIndex} flowers={flowers} />
+          <RoomScene stage={stageIndex} flowers={flowers} companionState={companionState} />
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] px-5 py-4 sm:px-8">
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 text-[var(--accent)]" />
@@ -242,7 +265,15 @@ function WeekDots({ days }: { days: WeekDay[] }) {
   );
 }
 
-function RoomScene({ stage, flowers }: { stage: number; flowers: number }) {
+function RoomScene({
+  stage,
+  flowers,
+  companionState,
+}: {
+  stage: number;
+  flowers: number;
+  companionState: CompanionState;
+}) {
   const hour = new Date().getHours();
   const isNight = hour < 6 || hour >= 20;
   const isSunset = hour >= 17 && hour < 20;
@@ -254,7 +285,7 @@ function RoomScene({ stage, flowers }: { stage: number; flowers: number }) {
     <svg
       viewBox="0 0 800 480"
       role="img"
-      aria-label={`A cozy room with a ${stageName} plant`}
+      aria-label={`A cozy room with a ${stageName} plant and Momo at the desk`}
       className="h-auto w-full"
     >
       <defs>
@@ -317,6 +348,13 @@ function RoomScene({ stage, flowers }: { stage: number; flowers: number }) {
       </g>
 
       <ellipse cx="400" cy="430" rx="240" ry="32" fill="var(--room-rug)" opacity="0.9" />
+
+      <g>
+        <rect x="584" y="247" width="108" height="95" rx="26" fill="var(--room-wood-dark)" opacity="0.65" />
+        <svg x="586" y="238" width="104" height="104" viewBox="0 0 96 96" overflow="visible">
+          <CompanionAvatar state={companionState} decorative />
+        </svg>
+      </g>
 
       <g>
         <rect x="470" y="330" width="250" height="12" rx="6" fill="url(#room-wood)" />

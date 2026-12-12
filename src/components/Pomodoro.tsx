@@ -3,6 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import CompanionAvatar, {
+  COMPANION_LINES,
+  COMPANION_NAME,
+} from '@/components/Companion';
+import type { CompanionState } from '@/components/Companion';
+import { publishTimerState } from '@/lib/timerState';
 import {
   INTERRUPTION_REASONS,
   loadInterruptions,
@@ -201,12 +207,14 @@ export default function Pomodoro() {
   const [history, setHistory] = useState<DailyHistory[]>([]);
   const [interruptions, setInterruptions] = useState<InterruptionEvent[]>([]);
   const [pendingInterruptionId, setPendingInterruptionId] = useState<string | null>(null);
+  const [companionCelebrating, setCompanionCelebrating] = useState(false);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartedAtRef = useRef<string | null>(null);
   const draggingRef = useRef(false);
   const hiddenStartedAtRef = useRef<number | null>(null);
+  const celebrationTimerRef = useRef<NodeJS.Timeout | null>(null);
   const recordInterruptionRef = useRef<
     (type: InterruptionType, options?: { durationMinutes?: number }) => void
   >(() => {});
@@ -300,6 +308,20 @@ export default function Pomodoro() {
     if (!hydrated) return;
     saveInterruptions(interruptions);
   }, [interruptions, hydrated]);
+
+  // Share the current timer mode with the room and companion.
+  useEffect(() => {
+    publishTimerState({
+      active: isActive,
+      mode,
+      celebrating: companionCelebrating,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [isActive, mode, companionCelebrating]);
+
+  useEffect(() => () => {
+    if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+  }, []);
 
   const updateHistory = (pomoInc: number = 0, completedTask?: Task, session?: SessionRecord) => {
     const today = new Date().toISOString().split('T')[0];
@@ -701,6 +723,10 @@ export default function Pomodoro() {
       if (linked.length > 0) {
         setTasks(prev => prev.map(t => activeTaskIds.includes(t.id) ? { ...t, actPomos: t.actPomos + 1 } : t));
       }
+
+      setCompanionCelebrating(true);
+      if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = setTimeout(() => setCompanionCelebrating(false), 5000);
     }
     resetTimer(mode === 'focus' ? 'short' : 'focus');
     if (completed) {
@@ -790,6 +816,11 @@ export default function Pomodoro() {
     if (!sessionStartedAtRef.current) {
       sessionStartedAtRef.current = new Date().toISOString();
     }
+    setCompanionCelebrating(false);
+    if (celebrationTimerRef.current) {
+      clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
     setPendingInterruptionId(null);
     setIsActive(true);
   };
@@ -821,6 +852,13 @@ export default function Pomodoro() {
   const progress = 1 - (timeLeft / (settings[mode] * 60));
   const [displayMinutes, displaySeconds] = formatTime(timeLeft).split(':');
   const linkedTasks = tasks.filter(t => activeTaskIds.includes(t.id));
+  const companionState: CompanionState = companionCelebrating
+    ? 'celebrating'
+    : isActive
+      ? mode === 'focus'
+        ? 'studying'
+        : 'break'
+      : 'idle';
   const pendingInterruption = interruptions.find(event => event.id === pendingInterruptionId);
   const interruptionMessage = pendingInterruption
     ? pendingInterruption.type === 'tab_hidden'
@@ -950,6 +988,18 @@ export default function Pomodoro() {
                 <SkipForward className="w-6 h-6 fill-current" />
               </motion.button>
             )}
+          </div>
+
+          <div className="mt-6 flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-3 text-left">
+            <CompanionAvatar state={companionState} className="h-14 w-14 shrink-0" />
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                {COMPANION_NAME}
+              </p>
+              <p className="mt-0.5 text-xs font-bold text-[var(--foreground)]">
+                {COMPANION_LINES[companionState]}
+              </p>
+            </div>
           </div>
 
           {pendingInterruption && (
