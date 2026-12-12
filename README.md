@@ -15,6 +15,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Features
 
+- Your Little World: a room with a plant that grows from your focus minutes
+- Focus level, XP, today's stats, and a seven-day activity strip
 - Pomodoro timer with work, short break, and long break sessions
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
@@ -27,6 +29,10 @@ Open [http://localhost:3000](http://localhost:3000).
 - Session log in Insights with time, duration, and linked tasks
 - JSON export and import for backing up or moving your data
 - Dark mode
+
+## Your Little World
+
+The World tab turns your focus history into a room. The plant grows through six stages based on lifetime focus minutes: Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree. Active days in the last week add flowers, and every 100 focus minutes adds a level. The room reads the same history as Insights, so there is no second copy of your data.
 
 ## Data
 
