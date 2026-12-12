@@ -1,5 +1,11 @@
 export type SessionRecord = {
+  id?: string;
   minutes?: number;
+  startedAt?: string;
+  endedAt?: string;
+  mode?: string;
+  taskIds?: string[];
+  taskTitles?: string[];
 };
 
 export type HistoryEntry = {
@@ -7,6 +13,14 @@ export type HistoryEntry = {
   pomosCount?: number;
   completedTasks?: unknown[];
   sessions?: SessionRecord[];
+};
+
+export type TaskRecord = {
+  id: string;
+  title: string;
+  project?: string;
+  scheduledDate?: string;
+  completed?: boolean;
 };
 
 export const FALLBACK_FOCUS_MINUTES = 25;
@@ -66,6 +80,25 @@ export const loadFocusMinutes = (): number => {
   } catch (error) {
     console.error('Failed to load focus settings:', error);
     return FALLBACK_FOCUS_MINUTES;
+  }
+};
+
+export const loadTasks = (): TaskRecord[] => {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const saved = localStorage.getItem('optima-tasks');
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('Failed to load tasks:', error);
+    return [];
+  }
+};
+
+export const notifyTasksChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('optima:tasks-changed'));
   }
 };
 

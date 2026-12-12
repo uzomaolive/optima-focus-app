@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ChevronRight, NotebookPen } from 'lucide-react';
+import { Check, ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import {
   dayKey,
   formatMinutes,
   getDayStats,
   loadFocusMinutes,
   loadHistory,
+  loadTasks,
+  notifyTasksChanged,
 } from '@/lib/focusData';
+import type { TaskRecord } from '@/lib/focusData';
 
 type JournalEntry = {
   date: string;
@@ -111,8 +114,10 @@ export default function Journal() {
     entries: loadJournal(),
     history: loadHistory(),
     focus: loadFocusMinutes(),
+    tasks: loadTasks(),
   }));
   const [entries, setEntries] = useState<JournalEntry[]>(data.entries);
+  const [tasks, setTasks] = useState<TaskRecord[]>(data.tasks);
   const [selectedDate, setSelectedDate] = useState(() => dayKey());
   const [hasSaved, setHasSaved] = useState(false);
 
@@ -122,6 +127,40 @@ export default function Journal() {
   const stats = getDayStats(history, selectedDate, focus);
   const thought = thoughtFor(selectedDate);
   const selectedMood = moodLabel(entry.mood);
+  const tomorrow = dayKey(1);
+  const tomorrowTitle = entry.tomorrow.trim();
+  const tomorrowTaskExists =
+    tomorrowTitle.length > 0 &&
+    tasks.some((task) => task.title === tomorrowTitle && task.scheduledDate === tomorrow);
+
+  const addTomorrowTask = () => {
+    if (!tomorrowTitle || tomorrowTaskExists) return;
+
+    const newTask = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: tomorrowTitle,
+      estPomos: 1,
+      actPomos: 0,
+      completed: false,
+      scheduledDate: tomorrow,
+      scheduledTime: '',
+      project: 'personal',
+      priority: 'medium',
+      repeatEnabled: false,
+      repeatType: 'none',
+      repeatDays: [],
+      reminderSent: false,
+    };
+    const nextTasks = [...tasks, newTask];
+
+    setTasks(nextTasks);
+    try {
+      localStorage.setItem('optima-tasks', JSON.stringify(nextTasks));
+      notifyTasksChanged();
+    } catch (error) {
+      console.error('Failed to save the task:', error);
+    }
+  };
 
   const persist = (nextEntries: JournalEntry[]) => {
     try {
@@ -268,23 +307,47 @@ export default function Journal() {
 
             <div className="space-y-4">
               <Prompt
+                id="journal-accomplished"
                 label="What did you accomplish?"
                 placeholder="One thing is enough."
                 value={entry.accomplished}
                 onChange={(value) => updateEntry({ accomplished: value })}
               />
               <Prompt
+                id="journal-improve"
                 label="What could have gone better?"
                 placeholder="Name it plainly, without judging the whole day."
                 value={entry.improve}
                 onChange={(value) => updateEntry({ improve: value })}
               />
               <Prompt
+                id="journal-tomorrow"
                 label="What should you focus on tomorrow?"
                 placeholder="The next step, not the whole mountain."
                 value={entry.tomorrow}
                 onChange={(value) => updateEntry({ tomorrow: value })}
-              />
+              >
+                <button
+                  type="button"
+                  onClick={addTomorrowTask}
+                  disabled={!tomorrowTitle || tomorrowTaskExists}
+                  className={`mt-3 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    tomorrowTaskExists
+                      ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+                      : 'bg-[var(--accent)] text-white shadow-sm hover:shadow-md'
+                  }`}
+                >
+                  {tomorrowTaskExists ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" /> Added for tomorrow
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3.5 w-3.5" /> Add to tomorrow&apos;s tasks
+                    </>
+                  )}
+                </button>
+              </Prompt>
 
               <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 transition focus-within:border-[var(--accent)]">
                 <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
@@ -335,29 +398,38 @@ export default function Journal() {
 }
 
 function Prompt({
+  id,
   label,
   placeholder,
   value,
   onChange,
+  children,
 }: {
+  id: string;
   label: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
+  children?: React.ReactNode;
 }) {
   return (
-    <label className="block rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 transition focus-within:border-[var(--accent)]">
-      <span className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+    <div className="block rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 transition focus-within:border-[var(--accent)]">
+      <label
+        htmlFor={id}
+        className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50"
+      >
         {label}
-      </span>
+      </label>
       <textarea
+        id={id}
         rows={3}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className="mt-2 w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--foreground)] placeholder:opacity-30"
       />
-    </label>
+      {children}
+    </div>
   );
 }
 

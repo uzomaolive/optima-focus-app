@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, CheckCircle, Circle, Trash2, Plus, X, Calendar as CalendarIcon, Clock, Flag, Copy, Layout } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { notifyTasksChanged } from '@/lib/focusData';
 
 type RepeatType = 'none' | 'daily' | 'weekly' | 'specific';
 
@@ -128,6 +129,7 @@ export default function Calendar() {
   useEffect(() => {
     try {
       localStorage.setItem('optima-tasks', JSON.stringify(tasks));
+      notifyTasksChanged();
     } catch (e) {
       console.error('Failed to save tasks:', e);
     }

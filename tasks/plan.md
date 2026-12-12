@@ -1,43 +1,41 @@
-# Implementation Plan: Daily Journal
+# Implementation Plan: Dashboard and Heatmap
 
 ## Overview
 
-Add a Journal tab with one entry per day, three reflection prompts, a free note, mood, a daily thought, a day stats snapshot, past entries, autosave, and backup support. The World gets a direct link into today's entry.
+Add an analytical dashboard inside the World page, plus a journal action that creates tomorrow's task. The dashboard reads existing history, tasks, and settings. No new storage.
 
 ## Architecture Decisions
 
-- Store entries in `optima-journal` as an array keyed by date.
-- Keep one entry per date. Empty entries are removed.
-- Save on change. The entry is small, so a debounce is unnecessary.
-- Extract shared history helpers so the World and Journal compute focus minutes the same way.
-- The Journal tab mounts on demand and reads localStorage in a lazy initializer, like the World.
-- No new dependencies.
+- Keep the World tab as the hub. The dashboard is a section, not a new tab.
+- Use plain SVG and CSS for charts. No chart library.
+- Build the heatmap with a CSS grid inside a horizontal scroll container.
+- Split session minutes across linked task projects evenly. Unlinked sessions count as unassigned.
+- Add a shared `loadTasks` helper so the Journal and Dashboard read tasks the same way.
+- Use the journal prompt as the task title and tomorrow's date as the schedule.
 
 ## Task List
 
-### Phase 1: Shared data and Journal core
+### Phase 1: Data and dashboard
 
-- [x] Task 1: Extract shared history and formatting helpers, then update the World to use them.
-- [x] Task 2: Build the Journal data layer, entry form, mood, autosave, and daily thought.
-- [x] Task 3: Add the day stats snapshot and past entries list with date navigation.
+- [x] Task 1: Add task loading and the seven-day trend, insight cards, and project breakdown.
+- [x] Task 2: Build the year heatmap with labels, legend, and summary.
 
-### Checkpoint: Journal
+### Checkpoint: Dashboard
 
 - [x] Build passes
-- [x] Entry saves and reloads
-- [x] Empty entries are removed
+- [x] Seeded history matches every number
 
-### Phase 2: Integration and backup
+### Phase 2: Journal bridge and integration
 
-- [x] Task 4: Add the Journal tab to the navigation.
-- [x] Task 5: Add the World journal action.
-- [x] Task 6: Include journal data in export and import.
-- [x] Task 7: Update README and run the full verification pass.
+- [x] Task 3: Add the journal action that creates tomorrow's task with duplicate protection.
+- [x] Task 4: Add the dashboard to the World page and polish responsive behavior.
+- [x] Task 5: Update README and run the full verification pass.
 
 ### Checkpoint: Complete
 
 - [x] Mobile and desktop have no overflow
-- [x] Export and import round trip includes the journal
+- [x] Journal task appears in the Calendar for tomorrow
+- [x] Heatmap covers a year and scrolls on mobile
 - [x] Hydration errors stay at zero
 - [x] Lint does not increase
 - [x] Ready for review
@@ -46,11 +44,11 @@ Add a Journal tab with one entry per day, three reflection prompts, a free note,
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Journal feels like homework | Medium | Short prompts, autosave, no required fields |
-| Empty entries clutter history | Low | Remove entries with no text and no mood |
-| Duplicate history logic drifts | Medium | Shared helpers used by World and Journal |
-| Backup misses journal data | High | Add the key to the backup list and verify a round trip |
-| Four tabs crowd mobile | Medium | Two-by-two nav grid on small screens |
+| Heatmap too small on mobile | Medium | Horizontal scroll with readable cells |
+| Project double counting | Medium | Split session minutes across unique projects |
+| Old sessions lack task ids or start times | Low | Show unassigned or skip from best-time analysis |
+| Journal creates duplicate tasks | Medium | Check title and date before writing |
+| Dashboard feels like a second app | Medium | Keep it inside the World page under the room |
 
 ## Open Questions
 

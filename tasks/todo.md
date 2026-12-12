@@ -1,146 +1,110 @@
-# Task List: Daily Journal
+# Task List: Dashboard and Heatmap
 
-## Task 1: Shared history helpers
+## Task 1: Seven-day trend and insights
 
-**Description:** Extract focus minute, date, and formatting helpers into `src/lib/focusData.ts` and use them in the World.
+**Description:** Build the dashboard cards: seven-day bar chart, best focus time, average session, and project breakdown.
 
 **Acceptance criteria:**
-- [x] History and settings load in one place
-- [x] Focus minutes handle session and pomosCount fallback
-- [x] World behavior is unchanged
-- [x] No new dependency
+- [x] Seven bars match the last seven days
+- [x] Best focus hour comes from session start times
+- [x] Average session uses total minutes and sessions
+- [x] Project bars split session minutes across linked task projects
+- [x] Empty states appear when there is no data
 
 **Verification:**
 - [x] Build passes
-- [x] World stats still match seeded history
+- [x] Seed history and compare every value
 
 **Dependencies:** None
 
 **Files likely touched:**
+- `src/components/Dashboard.tsx`
 - `src/lib/focusData.ts`
-- `src/components/World.tsx`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 2: Journal entry and autosave
+## Task 2: Year heatmap
 
-**Description:** Build the Journal component with the three prompts, free note, mood, daily thought, and save-on-change.
+**Description:** Add a GitHub-style heatmap for the last 365 days with month labels, intensity, legend, and summary.
 
 **Acceptance criteria:**
-- [x] One entry per date in `optima-journal`
-- [x] Text and mood save without a save button
-- [x] Empty entries are removed
-- [x] Saved state is visible and announced
-- [x] Daily thought is stable per date
+- [x] 365 days render with correct date keys
+- [x] Intensity scales with focus minutes
+- [x] Month labels appear
+- [x] Cells scroll horizontally on mobile
+- [x] A text summary gives active days and total hours
 
 **Verification:**
 - [x] Build passes
-- [x] Type, reload, and confirm persistence
+- [x] Seed known days and check cell labels
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/Journal.tsx`
+- `src/components/Dashboard.tsx`
 
 **Estimated scope:** Medium
 
-## Task 3: Stats and past entries
+## Task 3: Journal to tomorrow's task
 
-**Description:** Add the selected day's stats snapshot, date picker, Today action, and past entries list.
+**Description:** Add a button in the Journal that creates tomorrow's task from the focus prompt.
 
 **Acceptance criteria:**
-- [x] Stats match the selected day's history
-- [x] Past entries open in the editor
-- [x] Empty dates can be opened and written
-- [x] Mobile list becomes a horizontal row
+- [x] Button disabled when the prompt is empty
+- [x] Creates a full task for tomorrow
+- [x] Avoids duplicate title and date
+- [x] Button shows Added for tomorrow after creation
+- [x] New task appears in the Calendar for tomorrow
 
 **Verification:**
 - [x] Build passes
-- [x] Seed two days and switch between them
+- [x] Create a task and inspect `optima-tasks`
 
-**Dependencies:** Task 1, Task 2
+**Dependencies:** None
 
 **Files likely touched:**
 - `src/components/Journal.tsx`
-
-**Estimated scope:** Medium
-
-## Task 4: Journal tab
-
-**Description:** Add the Journal tab to the navigation and render the component.
-
-**Acceptance criteria:**
-- [x] Journal button appears in the nav
-- [x] Four tabs fit on mobile in a two-by-two grid
-- [x] Desktop nav stays on one row
-
-**Verification:**
-- [x] Build passes
-- [x] 390 px and desktop check
-
-**Dependencies:** Task 2
-
-**Files likely touched:**
-- `src/app/page.tsx`
+- `src/lib/focusData.ts`
 
 **Estimated scope:** Small
 
-## Task 5: World journal action
+## Task 4: World integration
 
-**Description:** Add a "Write today's entry" action to the World.
+**Description:** Add the dashboard section to the World page and check responsive layout.
 
 **Acceptance criteria:**
-- [x] Action opens the Journal tab
-- [x] Button sits beside Start focusing without crowding mobile
+- [x] Dashboard appears below the room and summary cards
+- [x] No horizontal overflow at 390px
+- [x] Heatmap scrolls inside its own card
+- [x] Desktop layout stays readable
 
 **Verification:**
 - [x] Build passes
-- [x] Click through from World to Journal
+- [x] Mobile and desktop screenshots
 
-**Dependencies:** Task 4
+**Dependencies:** Tasks 1, 2
 
 **Files likely touched:**
 - `src/components/World.tsx`
-- `src/app/page.tsx`
 
 **Estimated scope:** Small
 
-## Task 6: Backup support
-
-**Description:** Add the journal key to export and import.
-
-**Acceptance criteria:**
-- [x] Export includes `optima-journal`
-- [x] Import restores entries and reloads
-- [x] Invalid files still change nothing
-
-**Verification:**
-- [x] Build passes
-- [x] Export, clear, import, verify an entry
-
-**Dependencies:** Task 2
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Small
-
-## Task 7: Docs and verification
+## Task 5: Docs and verification
 
 **Description:** Update README and run the full verification pass.
 
 **Acceptance criteria:**
-- [x] README lists the Daily Journal
-- [x] Data section mentions the journal key
+- [x] README lists the dashboard and heatmap
+- [x] README explains the journal-to-task action
 - [x] Build passes with the Pages base path
 - [x] Hydration errors are zero
 - [x] Lint does not increase
 
 **Verification:**
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
-- [x] Mobile and desktop browser pass
+- [x] Full browser pass
 
-**Dependencies:** Tasks 1-6
+**Dependencies:** Tasks 1-4
 
 **Files likely touched:**
 - `README.md`
