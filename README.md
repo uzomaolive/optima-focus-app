@@ -16,6 +16,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Features
 
 - Your Little World: a room with a plant that grows from your focus minutes
+- Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
 - Virtual Study Companion: Momo studies with you and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
@@ -47,6 +48,12 @@ Below the room is the dashboard: a seven-day chart, best focus time, average ses
 
 Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo reads along with you. During breaks, Momo relaxes with a mug. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
 
+## Room Decor and Seasons
+
+The Decorate button in the room opens a panel with four slots: wall, rug, lamp, and shelf. Each slot has one free item and three unlockable ones. Walls and rugs unlock with focus levels, lamps with active days, and shelf objects with journal entries. Nothing is for sale and there are no random drops.
+
+The window follows the real season by default: spring petals, summer birds, autumn leaves, or winter snow. You can also choose a season yourself. Choices are saved under `optima-decor`, included in backups, and the room falls back to the free item if a saved item is no longer unlocked.
+
 The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
 
 ## Distraction Tracker
@@ -67,7 +74,7 @@ Everything is generated with the Web Audio API. There are no audio files, no str
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, and sound mix. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, and room decor. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

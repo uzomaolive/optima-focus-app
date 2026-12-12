@@ -30,6 +30,8 @@
   --room-pot: #c2410c;
   --room-pot-dark: #9a3412;
   --room-sun: #fbbf24;
+  --room-lamp: #fbbf24;
+  --room-lamp-glow: #fde68a;
 }
 
 .dark {
@@ -55,6 +57,8 @@
   --room-pot: #9a3412;
   --room-pot-dark: #7c2d12;
   --room-sun: #fde68a;
+  --room-lamp: #fbbf24;
+  --room-lamp-glow: #fde68a;
 }
 
 body {
@@ -125,6 +129,80 @@ body {
   .companion-bob {
     animation: none;
   }
+}
+
+.room-wall-warm {
+  --room-wall: #f3e7d9;
+  --room-wall-accent: #e6d3bf;
+}
+
+.dark .room-wall-warm {
+  --room-wall: #1d1712;
+  --room-wall-accent: #2b2219;
+}
+
+.room-wall-sage {
+  --room-wall: #e7efe4;
+  --room-wall-accent: #d3e0cf;
+}
+
+.dark .room-wall-sage {
+  --room-wall: #101b12;
+  --room-wall-accent: #1b2a1d;
+}
+
+.room-wall-night {
+  --room-wall: #dbe4f0;
+  --room-wall-accent: #c7d3e3;
+}
+
+.dark .room-wall-night {
+  --room-wall: #070d18;
+  --room-wall-accent: #0e1726;
+}
+
+.room-rug-sand {
+  --room-rug: #e7d3b3;
+}
+
+.dark .room-rug-sand {
+  --room-rug: #4a3826;
+}
+
+.room-rug-moss {
+  --room-rug: #a7c4a0;
+}
+
+.dark .room-rug-moss {
+  --room-rug: #2f3f2d;
+}
+
+.room-rug-dusk {
+  --room-rug: #b8b3d9;
+}
+
+.dark .room-rug-dusk {
+  --room-rug: #2e2b45;
+}
+
+.room-lamp-classic {
+  --room-lamp: #fbbf24;
+  --room-lamp-glow: #fde68a;
+}
+
+.room-lamp-amber {
+  --room-lamp: #f59e0b;
+  --room-lamp-glow: #fbbf24;
+}
+
+.room-lamp-mint {
+  --room-lamp: #34d399;
+  --room-lamp-glow: #a7f3d0;
+}
+
+.room-lamp-rose {
+  --room-lamp: #fb7185;
+  --room-lamp-glow: #fecdd3;
 }
 
 .task-item {
