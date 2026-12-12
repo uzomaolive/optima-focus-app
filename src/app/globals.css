@@ -18,6 +18,18 @@
   --accent: #ef4444;
   --accent-soft: rgba(239, 68, 68, 0.1);
   --ring: rgba(59, 130, 246, 0.5);
+  --room-wall: #eef2f7;
+  --room-wall-accent: #dbe3ec;
+  --room-floor: #dcc7a8;
+  --room-floor-dark: #c9ac87;
+  --room-wood: #b08968;
+  --room-wood-dark: #8c6849;
+  --room-rug: #cbd5e1;
+  --room-leaf: #65a30d;
+  --room-leaf-dark: #4d7c0f;
+  --room-pot: #c2410c;
+  --room-pot-dark: #9a3412;
+  --room-sun: #fbbf24;
 }
 
 .dark {
@@ -31,6 +43,18 @@
   --accent: #ef4444;
   --accent-soft: rgba(239, 68, 68, 0.2);
   --ring: rgba(59, 130, 246, 0.5);
+  --room-wall: #0b1220;
+  --room-wall-accent: #1e293b;
+  --room-floor: #33261a;
+  --room-floor-dark: #241a12;
+  --room-wood: #7c5a3c;
+  --room-wood-dark: #5f4229;
+  --room-rug: #334155;
+  --room-leaf: #84cc16;
+  --room-leaf-dark: #4d7c0f;
+  --room-pot: #9a3412;
+  --room-pot-dark: #7c2d12;
+  --room-sun: #fde68a;
 }
 
 body {
@@ -65,6 +89,23 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .timer-colon {
+    animation: none;
+  }
+}
+
+@keyframes plant-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+.plant-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: plant-sway 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plant-sway {
     animation: none;
   }
 }

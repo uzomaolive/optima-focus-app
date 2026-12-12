@@ -1,148 +1,129 @@
-# Task List: Focus Workflow
+# Task List: The Room
 
-## Task 1: Steady timer with blinking colon
+## Task 1: World data and stats
 
-**Description:** Remove the per-second digit animation and blink only the colon while running.
+**Description:** Create the World component and derive lifetime minutes, level, stage, today's stats, and week activity from history.
 
 **Acceptance criteria:**
-- [x] Digits do not fade on each tick
-- [x] Colon blinks once per second only while running
-- [x] Reduced motion disables the blink
-- [x] Settings still edit focus, short break, and long break minutes
+- [x] Reads `optima-history` and `optima-settings`
+- [x] Falls back to `pomosCount * focusLength` for old entries
+- [x] Computes today, lifetime, sessions, tasks, level, stage, and active days
+- [x] No new localStorage key
 
 **Verification:**
 - [x] Build passes
-- [x] Visual check in both themes
+- [x] Seed two histories and compare the numbers
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
+- `src/components/World.tsx`
+
+**Estimated scope:** Medium
+
+## Task 2: Room and plant
+
+**Description:** Draw the room scene and plant with inline SVG, using theme variables and five plant stages.
+
+**Acceptance criteria:**
+- [x] Room has wall, floor, window, desk, book, mug, rug, and shelf
+- [x] Plant has five visual stages and flowers
+- [x] Window sky reflects day, sunset, or night
+- [x] Both themes render correctly
+
+**Verification:**
+- [x] Build passes
+- [x] Screenshot in light and dark mode
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/World.tsx`
+- `src/app/globals.css`
+
+**Estimated scope:** Medium
+
+## Task 3: Stats and action
+
+**Description:** Add Today, Level, This week, and Lifetime cards plus the Start focusing action.
+
+**Acceptance criteria:**
+- [x] Today shows minutes, sessions, and tasks
+- [x] Level shows the level and XP bar
+- [x] Week shows seven dots and active days
+- [x] Lifetime shows total hours and sessions
+- [x] Start focusing opens Pomodoro
+
+**Verification:**
+- [x] Build passes
+- [x] Manual check of each value against seeded history
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/World.tsx`
+
+**Estimated scope:** Medium
+
+## Task 4: World tab
+
+**Description:** Add the World tab to the app navigation and render the component.
+
+**Acceptance criteria:**
+- [x] World button appears in the top nav
+- [x] Active state is clear
+- [x] Switching views preserves the timer behavior
+- [x] Mobile nav wraps without overflow
+
+**Verification:**
+- [x] Build passes
+- [x] Mobile and desktop check
+
+**Dependencies:** Tasks 1-3
+
+**Files likely touched:**
+- `src/app/page.tsx`
+
+**Estimated scope:** Small
+
+## Task 5: Motion and polish
+
+**Description:** Add gentle plant motion, reduced motion support, and responsive and dark mode checks.
+
+**Acceptance criteria:**
+- [x] Plant sways gently
+- [x] Reduced motion disables the sway
+- [x] No horizontal overflow at 390px
+- [x] Room is accessible with a descriptive label
+
+**Verification:**
+- [x] Build passes
+- [x] Browser checks at 390px and 1280px
+
+**Dependencies:** Task 2
+
+**Files likely touched:**
+- `src/components/World.tsx`
 - `src/app/globals.css`
 
 **Estimated scope:** Small
 
-## Task 2: Parallel Focus linking
-
-**Description:** Replace the single active task with a list of linked tasks and add link controls.
-
-**Acceptance criteria:**
-- [x] Task rows have a link control that toggles session membership
-- [x] Linked tasks are highlighted
-- [x] Linking is disabled while the timer runs and a hint explains why
-- [x] The timer card shows the linked task count and primary title
-
-**Verification:**
-- [x] Build passes
-- [x] Link two tasks, verify highlight and card text
-
-**Dependencies:** None
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Medium
-
-## Task 3: Completion credit and skip behavior
-
-**Description:** Credit every linked task on completion, count one daily session, and stop skips from crediting.
-
-**Acceptance criteria:**
-- [x] Completing a session adds one pomodoro to each linked task
-- [x] Daily count increases by one
-- [x] Skipping changes mode without credit or history
-- [x] Completing or deleting a task unlinks it
-
-**Verification:**
-- [x] Build passes
-- [x] Complete a short session with two linked tasks and inspect localStorage
-
-**Dependencies:** Task 2
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Medium
-
-## Task 4: Drag reorder
-
-**Description:** Add Framer Motion Reorder with a grip affordance and persist order.
-
-**Acceptance criteria:**
-- [x] Dragging reorders tasks
-- [x] Order survives reload
-- [x] Reordering a filtered list preserves hidden task positions
-- [x] Works with touch
-
-**Verification:**
-- [x] Build passes
-- [x] Drag in a mobile viewport and reload
-
-**Dependencies:** Task 2
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Medium
-
-## Task 5: Session records
-
-**Description:** Record completed focus sessions in history and render them in Insights.
-
-**Acceptance criteria:**
-- [x] `SessionRecord` stores id, start, end, minutes, mode, task ids, and titles
-- [x] Completed sessions append to the day
-- [x] Insights shows sessions with time range, duration, and titles
-- [x] Old history without sessions renders
-
-**Verification:**
-- [x] Build passes
-- [x] Complete a session and inspect Insights and localStorage
-
-**Dependencies:** Task 3
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Medium
-
-## Task 6: Export and import
-
-**Description:** Add JSON backup and restore in Insights.
-
-**Acceptance criteria:**
-- [x] Export downloads a JSON file with tasks, settings, history, templates, goals, and dark mode
-- [x] Import validates the payload and asks for confirmation
-- [x] Import writes data and reloads
-- [x] Invalid files show an error and change nothing
-
-**Verification:**
-- [x] Build passes
-- [x] Export, clear storage, import, verify data restored
-
-**Dependencies:** Task 5
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Medium
-
-## Task 7: Docs and full verification
+## Task 6: Docs and verification
 
 **Description:** Update README and run the complete verification pass.
 
 **Acceptance criteria:**
-- [x] README lists Parallel Focus, drag, and records
-- [x] README says timer minutes are edited in settings
+- [x] README lists Your Little World and The Room
+- [x] README explains growth and levels
 - [x] Build passes with the Pages base path
-- [x] All acceptance criteria checked
-- [x] No new lint findings
+- [x] Hydration errors are zero
+- [x] Lint does not increase
 
 **Verification:**
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Mobile and desktop browser pass
 
-**Dependencies:** Tasks 1-6
+**Dependencies:** Tasks 1-5
 
 **Files likely touched:**
 - `README.md`

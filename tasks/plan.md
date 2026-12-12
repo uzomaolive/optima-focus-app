@@ -1,65 +1,54 @@
-# Implementation Plan: Focus Workflow
+# Implementation Plan: The Room
 
 ## Overview
 
-Add Parallel Focus linking, drag reordering, a steady timer, and a session log with JSON export and import. Timer editing stays in the existing settings modal. Work proceeds module by module, each leaving the app building and usable.
+Add the first Your Little World slice as a new World tab: an SVG room, a five-stage plant tied to lifetime focus minutes, a focus level, and today's stats. It reads existing history and adds no new storage.
 
 ## Architecture Decisions
 
-- Keep a single timer. Parallel Focus links multiple tasks to it and credits each on completion.
-- Keep focus, short break, and long break global in settings. No per-task durations.
-- Store session records inside `optima-history` as an optional `sessions` array so existing data loads unchanged.
-- Use Framer Motion `Reorder` for drag and drop. No new dependency.
-- Keep all data in `localStorage`. Export and import replace the need for a backend in this round.
+- Keep the room in a new `World` component, loaded when the tab is opened.
+- Read `optima-history` and `optima-settings` from localStorage after mount.
+- Derive all values from history. No separate world save file, so export and import keep working.
+- Draw the room and plant with inline SVG, using CSS variables for light and dark themes.
+- Keep the Pomodoro view untouched. The World tab is additive.
 
 ## Task List
 
-### Phase 1: Timer visual
+### Phase 1: Data and room
 
-- [x] Task 1: Remove the per-second timer animation and add the running colon blink with reduced motion support.
+- [x] Task 1: Build the World component with history loading and derived stats.
+- [x] Task 2: Draw the room scene and plant stages with SVG and theme variables.
+- [x] Task 3: Add the stats cards, level bar, week dots, and Start focusing action.
 
-### Checkpoint: Phase 1
+### Checkpoint: Room
 
 - [x] Build passes
-- [x] Digits stay steady, colon blinks only while running
+- [x] Empty state and seeded history both render correctly
 
-### Phase 2: Parallel Focus and order
+### Phase 2: Integration and polish
 
-- [x] Task 2: Replace `activeTaskId` with `activeTaskIds`, add link controls, highlight linked tasks, and lock linking while running.
-- [x] Task 3: Credit every linked task on completion, count one session, and stop skipped sessions from crediting.
-- [x] Task 4: Add Framer Motion Reorder with a grip affordance and persist order across filtered lists.
+- [x] Task 4: Add the World tab to the app navigation.
+- [x] Task 5: Add plant motion, reduced motion handling, responsive checks, and dark mode checks.
+- [x] Task 6: Update README and run the verification pass.
 
-### Checkpoint: Phase 2
+### Checkpoint: Complete
 
-- [x] Two linked tasks each gain a pomodoro from one session
-- [x] Drag order survives reload
-- [x] Skip does not credit or record
-- [x] Settings still edit focus and both breaks
 - [x] Mobile and desktop have no overflow
-
-### Phase 3: Records
-
-- [x] Task 5: Add `SessionRecord`, record completed focus sessions, and render them in Insights.
-- [x] Task 6: Add JSON export and import for all app data with validation and reload.
-- [x] Task 7: Update README and run the full verification pass.
-
-### Checkpoint: Phase 3
-
-- [x] Session log renders for new and old history
-- [x] Export and import round trip restores data
-- [x] Build passes, no new lint findings
-- [x] Mobile and desktop verified
+- [x] Hydration errors stay at zero
+- [x] Stats match seeded history
+- [x] Lint does not increase
+- [x] Ready for review
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Drag conflicts with tap selection | Medium | Link control handles selection; card drag handles ordering |
-| Filtered reorder loses hidden tasks | Medium | Merge reordered visible ids back into the full list by position |
-| Old history lacks sessions | Low | Optional field with guarded rendering |
-| Timer credit double counts | Medium | One session increments the day once; each task gets one credit |
-| Export import writes partial data | Medium | Validate all known keys, confirm, then reload |
+| Growth feels too slow | Medium | Early stages are reachable in one to five sessions |
+| Room becomes decoration | High | Real stats and clear progress copy sit beside the plant |
+| SVG looks broken on mobile | Medium | Single responsive viewBox, no absolute layout |
+| Dark mode colors clash | Medium | Dedicated room variables for both themes |
+| Data changes while tab is open | Low | The room reloads on mount, which is enough for v1 |
 
 ## Open Questions
 
-None. The user approved the defaults and prefers the existing timer settings editing.
+None for this slice. The World tab stays secondary to the timer for now.
