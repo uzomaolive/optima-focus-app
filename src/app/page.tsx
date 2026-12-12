@@ -4,14 +4,16 @@ import { useState, useEffect } from 'react';
 import Pomodoro from '@/components/Pomodoro';
 import Calendar from '@/components/Calendar';
 import World from '@/components/World';
-import { Clock, Calendar as CalendarIcon, Moon, Sun, Sprout } from 'lucide-react';
+import Journal from '@/components/Journal';
+import { Clock, Calendar as CalendarIcon, Moon, Sun, Sprout, NotebookPen } from 'lucide-react';
 
-type View = 'world' | 'pomodoro' | 'calendar';
+type View = 'world' | 'pomodoro' | 'calendar' | 'journal';
 
 const NAV_ITEMS = [
   { id: 'world', label: 'World', Icon: Sprout },
   { id: 'pomodoro', label: 'Pomodoro', Icon: Clock },
   { id: 'calendar', label: 'Calendar', Icon: CalendarIcon },
+  { id: 'journal', label: 'Journal', Icon: NotebookPen },
 ] as const;
 
 export default function Home() {
@@ -86,15 +88,21 @@ export default function Home() {
               <div className="ml-2">{themeButton}</div>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:hidden">{navButtons}</div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">{navButtons}</div>
         </div>
       </div>
 
       <div className={activeView === 'pomodoro' ? 'block' : 'hidden'}>
         <Pomodoro />
       </div>
-      {activeView === 'world' && <World onStartFocus={() => setActiveView('pomodoro')} />}
+      {activeView === 'world' && (
+        <World
+          onStartFocus={() => setActiveView('pomodoro')}
+          onOpenJournal={() => setActiveView('journal')}
+        />
+      )}
       {activeView === 'calendar' && <Calendar />}
+      {activeView === 'journal' && <Journal />}
     </main>
   );
 }
