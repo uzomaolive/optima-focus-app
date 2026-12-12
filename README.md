@@ -23,6 +23,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
 - GitHub-style focus heatmap for the last year
 - Distraction tracker for pauses, early stops, and time away, with optional reasons
+- Phone reminders through ntfy that work when the app is closed
+- Session check-in when a focus session ends, plus restore after a reload or away time
 - Sound Studio with rain, wind, fireplace, and waves mixed locally
 - Pomodoro timer with work, short break, and long break sessions
 - Focus, short break, and long break minutes editable in settings
@@ -83,9 +85,21 @@ The sound button next to the app title opens a mixer available in every view. It
 
 Everything is generated with the Web Audio API. There are no audio files, no streaming, and no network requests. The mix is saved under `optima-sound` and included in backups. Sound never autoplays after a reload; press Start ambience to resume.
 
+## Phone Reminders and Check-ins
+
+The bell next to the timer opens phone notifications. Press **Set up phone notifications** to generate a private topic, then install the free [ntfy](https://ntfy.sh/) app on your phone and subscribe to that topic. Press **Send test** to confirm the connection. The topic works like a password, so do not share it. Task names are left out of messages unless you turn on **Include linked task names**.
+
+Reminders are scheduled when a focus or break session starts, rescheduled when you resume, and cancelled when you pause, skip, reset, or change the timer. They are delivered by ntfy.sh even if the browser is closed. The app needs no backend, and the topic is generated locally. When phone reminders are on, the in-app browser notification is skipped to avoid duplicates; the chime and check-in still run.
+
+A running session is saved under `optima-active-session`. If you reload or reopen the app while the session is still running, the timer resumes from the saved end time. If it has already ended, the session is recorded, the linked task is credited once, and a check-in asks what you did next. The same check-in appears when a focus session ends while you are away. The check-in also survives a reload under `optima-pending-review`, so it is still there when you come back. Answers are stored on the session and shown in Insights.
+
+If phone reminders are off, the browser notification still appears when a session ends and the browser is open. The check-in choices are **Kept going**, **Next task**, **Took a break**, **Pulled away**, and **Done for now**. They describe what happened after the session, separate from interruption reasons.
+
+Phone reminder settings are saved under `optima-phone-notifications` and included in backups. The active session and pending check-in are temporary state and are not backed up.
+
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, and room decor. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, and phone reminder settings. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 
