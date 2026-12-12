@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
+import { loadInterruptions } from '@/lib/interruptions';
 import {
   dayKey,
   focusMinutesFor,
@@ -41,9 +42,10 @@ export default function World({
     history: loadHistory(),
     focus: loadFocusMinutes(),
     tasks: loadTasks(),
+    interruptions: loadInterruptions(),
   }));
 
-  const { history, focus, tasks } = data;
+  const { history, focus, tasks, interruptions } = data;
   const todayKey = dayKey();
   const todayEntry = history.find((entry) => entry.date === todayKey);
   const todayMinutes = focusMinutesFor(todayEntry, focus);
@@ -176,7 +178,12 @@ export default function World({
           />
         </section>
 
-        <Dashboard history={history} tasks={tasks} focus={focus} />
+        <Dashboard
+          history={history}
+          tasks={tasks}
+          focus={focus}
+          interruptions={interruptions}
+        />
 
       </div>
     </main>

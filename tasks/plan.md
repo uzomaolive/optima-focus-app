@@ -1,41 +1,44 @@
-# Implementation Plan: Dashboard and Heatmap
+# Implementation Plan: Distraction Tracker
 
 ## Overview
 
-Add an analytical dashboard inside the World page, plus a journal action that creates tomorrow's task. The dashboard reads existing history, tasks, and settings. No new storage.
+Record pauses, early stops, and time away from the tab during focus sessions. Ask for an optional reason, then surface the patterns in the dashboard and journal. Data stays local under `optima-interruptions`.
 
 ## Architecture Decisions
 
-- Keep the World tab as the hub. The dashboard is a section, not a new tab.
-- Use plain SVG and CSS for charts. No chart library.
-- Build the heatmap with a CSS grid inside a horizontal scroll container.
-- Split session minutes across linked task projects evenly. Unlinked sessions count as unassigned.
-- Add a shared `loadTasks` helper so the Journal and Dashboard read tasks the same way.
-- Use the journal prompt as the task title and tomorrow's date as the schedule.
+- Store events in a new `optima-interruptions` key, included in backups.
+- Keep the tracker inside the Pomodoro component, which owns session timing.
+- Use an inline check-in card, not a modal, so it never blocks the timer.
+- Track reasons as a fixed set of five options with an optional null value.
+- Use the browser visibility API only. Internal app tabs are not interruptions.
+- Use a 15 second threshold for tab-hidden events to avoid noise.
+- Add the lib helpers so the Pomodoro, Dashboard, and Journal share one event shape.
 
 ## Task List
 
-### Phase 1: Data and dashboard
+### Phase 1: Data and timer tracking
 
-- [x] Task 1: Add task loading and the seven-day trend, insight cards, and project breakdown.
-- [x] Task 2: Build the year heatmap with labels, legend, and summary.
+- [x] Task 1: Add the interruption types, storage helpers, and backup key.
+- [x] Task 2: Record pause and skip events, add the check-in card, and save reasons.
+- [x] Task 3: Record tab-hidden events after 15 seconds.
 
-### Checkpoint: Dashboard
+### Checkpoint: Timer
 
 - [x] Build passes
-- [x] Seeded history matches every number
+- [x] Pause, skip, and tab-hidden events save
+- [x] Reasons persist
+- [x] Breaks record nothing
 
-### Phase 2: Journal bridge and integration
+### Phase 2: Insights and integration
 
-- [x] Task 3: Add the journal action that creates tomorrow's task with duplicate protection.
-- [x] Task 4: Add the dashboard to the World page and polish responsive behavior.
-- [x] Task 5: Update README and run the full verification pass.
+- [x] Task 4: Add the interruptions card to the dashboard.
+- [x] Task 5: Add the Interruptions pill to the Journal day stats.
+- [x] Task 6: Update README and run the full verification pass.
 
 ### Checkpoint: Complete
 
 - [x] Mobile and desktop have no overflow
-- [x] Journal task appears in the Calendar for tomorrow
-- [x] Heatmap covers a year and scrolls on mobile
+- [x] Export and import include interruption data
 - [x] Hydration errors stay at zero
 - [x] Lint does not increase
 - [x] Ready for review
@@ -44,11 +47,11 @@ Add an analytical dashboard inside the World page, plus a journal action that cr
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Heatmap too small on mobile | Medium | Horizontal scroll with readable cells |
-| Project double counting | Medium | Split session minutes across unique projects |
-| Old sessions lack task ids or start times | Low | Show unassigned or skip from best-time analysis |
-| Journal creates duplicate tasks | Medium | Check title and date before writing |
-| Dashboard feels like a second app | Medium | Keep it inside the World page under the room |
+| Tab-hidden tracking feels noisy | Medium | 15 second threshold and local-only data |
+| Reason prompt becomes intrusive | Medium | Inline card, easy skip, no blocking overlay |
+| Events double count | Medium | Record once per pause or return, not per tick |
+| Break sessions create noise | Low | Only record when mode is focus |
+| Cross-view stale data | Low | World and Journal load fresh on mount |
 
 ## Open Questions
 

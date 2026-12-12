@@ -19,6 +19,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
 - GitHub-style focus heatmap for the last year
+- Distraction tracker for pauses, early stops, and time away, with optional reasons
 - Pomodoro timer with work, short break, and long break sessions
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
@@ -42,6 +43,12 @@ The World tab turns your focus history into a room. The plant grows through six 
 
 Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap. The heatmap scrolls sideways on small screens.
 
+The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
+
+## Distraction Tracker
+
+Pauses, early stops, and tab absences are stored under `optima-interruptions`. Each event keeps the time, focused minutes before the interruption, the optional reason, and any linked tasks. Break sessions are never tracked, and switching between World, Pomodoro, Calendar, and Journal does not count because the browser tab stays visible. Everything stays local, and the data is included in exports.
+
 ## Daily Journal
 
 The Journal tab captures one entry per day. Each entry has three prompts, a free note, and a mood check. Changes save as you type. A daily thought rotates by date, and each entry shows that day's focus minutes, sessions, and completed tasks. Past entries are listed on the left on desktop and in a scrolling row on mobile. Journal data is stored under `optima-journal` and included in exports.
@@ -50,7 +57,7 @@ The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, and journal. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, and interruptions. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 
