@@ -7,6 +7,8 @@ import {
   getDayStats,
 } from '@/lib/focusData';
 import type { HistoryEntry, TaskRecord } from '@/lib/focusData';
+import { reasonLabel } from '@/lib/interruptions';
+import type { InterruptionEvent, InterruptionReason } from '@/lib/interruptions';
 
 const PROJECTS: Record<string, { name: string; color: string }> = {
   work: { name: 'Work', color: '#ef4444' },
@@ -22,9 +24,10 @@ type DashboardProps = {
   history: HistoryEntry[];
   tasks: TaskRecord[];
   focus: number;
+  interruptions: InterruptionEvent[];
 };
 
-export default function Dashboard({ history, tasks, focus }: DashboardProps) {
+export default function Dashboard({ history, tasks, focus, interruptions }: DashboardProps) {
   const weekDays = Array.from({ length: 7 }, (_, index) => {
     const key = dayKey(index - 6);
     const stats = getDayStats(history, key, focus);
@@ -76,6 +79,37 @@ export default function Dashboard({ history, tasks, focus }: DashboardProps) {
     bestHourMinutes > 0
       ? `${formatHour(bestHour)} to ${formatHour((bestHour + 1) % 24)}`
       : 'No pattern yet';
+
+  const todayKey = dayKey();
+  const todayInterruptions = interruptions.filter((event) => event.date === todayKey).length;
+  const weekStart = dayKey(-6);
+  const weekInterruptions = interruptions.filter((event) => event.date >= weekStart);
+  const reasonCounts = new Map<string, number>();
+  weekInterruptions.forEach((event) => {
+    if (!event.reason) return;
+    reasonCounts.set(event.reason, (reasonCounts.get(event.reason) ?? 0) + 1);
+  });
+  const topReason = Array.from(reasonCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] as
+    | InterruptionReason
+    | undefined;
+  const topCause = topReason ? reasonLabel(topReason) : 'Not reported';
+
+  const interruptionsByDate = new Map<string, InterruptionEvent[]>();
+  interruptions.forEach((event) => {
+    interruptionsByDate.set(event.date, [...(interruptionsByDate.get(event.date) ?? []), event]);
+  });
+  const firstElapsed = Array.from(interruptionsByDate.values()).map(
+    (events) =>
+      [...events].sort((a, b) => a.startedAt.localeCompare(b.startedAt))[0]?.elapsedMinutes ?? 0,
+  );
+  const averageBeforeFirst =
+    firstElapsed.length > 0
+      ? firstElapsed.reduce((total, minutes) => total + minutes, 0) / firstElapsed.length
+      : 0;
+  const longestStretch =
+    interruptions.length > 0
+      ? Math.max(...interruptions.map((event) => event.elapsedMinutes))
+      : 0;
 
   const projectTotals = new Map<string, number>();
   sessions.forEach((session) => {
@@ -265,6 +299,34 @@ export default function Dashboard({ history, tasks, focus }: DashboardProps) {
       <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+            Interruptions
+          </p>
+          <p className="text-xs font-bold text-[var(--foreground)] opacity-50">
+            {todayInterruptions} today
+          </p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <MiniMetric label="Today" value={String(todayInterruptions)} />
+          <MiniMetric label="Top cause" value={topCause} />
+          <MiniMetric
+            label="Avg before first"
+            value={averageBeforeFirst > 0 ? `${Math.round(averageBeforeFirst)} min` : '--'}
+          />
+          <MiniMetric
+            label="Longest stretch"
+            value={longestStretch > 0 ? formatMinutes(longestStretch) : 'None'}
+          />
+        </div>
+        <p className="mt-3 text-[11px] text-[var(--foreground)] opacity-40">
+          {interruptions.length === 0
+            ? 'No interruptions recorded yet. Pause, stop early, or step away during a session to start tracking.'
+            : 'Tracked from pauses, early stops, and time away from the tab.'}
+        </p>
+      </div>
+
+      <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
             Focus heatmap
           </p>
           <p className="text-xs font-bold text-[var(--foreground)] opacity-50">
@@ -354,6 +416,17 @@ function Insight({
       </div>
       <p className="mt-2 text-lg font-black text-[var(--foreground)]">{value}</p>
       <p className="mt-1 text-[11px] text-[var(--foreground)] opacity-50">{detail}</p>
+    </div>
+  );
+}
+
+function MiniMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-[var(--surface-secondary)] p-3">
+      <p className="text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-black text-[var(--foreground)]">{value}</p>
     </div>
   );
 }

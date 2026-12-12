@@ -1,101 +1,122 @@
-# Task List: Dashboard and Heatmap
+# Task List: Distraction Tracker
 
-## Task 1: Seven-day trend and insights
+## Task 1: Interruption data layer
 
-**Description:** Build the dashboard cards: seven-day bar chart, best focus time, average session, and project breakdown.
+**Description:** Add interruption types, reason options, storage helpers, and the backup key.
 
 **Acceptance criteria:**
-- [x] Seven bars match the last seven days
-- [x] Best focus hour comes from session start times
-- [x] Average session uses total minutes and sessions
-- [x] Project bars split session minutes across linked task projects
-- [x] Empty states appear when there is no data
+- [x] `optima-interruptions` loads and saves safely
+- [x] Invalid data falls back to an empty array
+- [x] Export and import include the key
+- [x] Reasons have stable labels
 
 **Verification:**
 - [x] Build passes
-- [x] Seed history and compare every value
+- [x] Save and reload an event
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/components/Dashboard.tsx`
-- `src/lib/focusData.ts`
+- `src/lib/interruptions.ts`
+- `src/components/Pomodoro.tsx`
 
-**Estimated scope:** Medium
+**Estimated scope:** Small
 
-## Task 2: Year heatmap
+## Task 2: Pause, skip, and check-in
 
-**Description:** Add a GitHub-style heatmap for the last 365 days with month labels, intensity, legend, and summary.
+**Description:** Record pause and skip events and show the inline reason card.
 
 **Acceptance criteria:**
-- [x] 365 days render with correct date keys
-- [x] Intensity scales with focus minutes
-- [x] Month labels appear
-- [x] Cells scroll horizontally on mobile
-- [x] A text summary gives active days and total hours
+- [x] Pause during focus records an event
+- [x] Skip records an event
+- [x] Reason chips update the event
+- [x] Skip dismisses without a reason
+- [x] Starting again dismisses the card
+- [x] Breaks record nothing
 
 **Verification:**
 - [x] Build passes
-- [x] Seed known days and check cell labels
+- [x] Inspect `optima-interruptions` after pause, reason, and skip
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/Pomodoro.tsx`
+
+**Estimated scope:** Medium
+
+## Task 3: Tab-hidden tracking
+
+**Description:** Record time away from the browser tab during a focus session.
+
+**Acceptance criteria:**
+- [x] Hidden for less than 15 seconds records nothing
+- [x] Hidden for 15 seconds or more records a tab-hidden event
+- [x] Duration is stored
+- [x] Internal app tab switches record nothing
+- [x] Breaks record nothing
+
+**Verification:**
+- [x] Build passes
+- [x] Simulate visibility changes and inspect storage
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/Pomodoro.tsx`
+
+**Estimated scope:** Small
+
+## Task 4: Dashboard card
+
+**Description:** Add the interruptions card to the dashboard.
+
+**Acceptance criteria:**
+- [x] Today count is correct
+- [x] Top cause uses the last seven days
+- [x] Average focus before first interruption is correct
+- [x] Longest stretch is correct
+- [x] Empty state is clear
+
+**Verification:**
+- [x] Build passes
+- [x] Seed events and compare values
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
 - `src/components/Dashboard.tsx`
+- `src/components/World.tsx`
 
 **Estimated scope:** Medium
 
-## Task 3: Journal to tomorrow's task
+## Task 5: Journal stats
 
-**Description:** Add a button in the Journal that creates tomorrow's task from the focus prompt.
+**Description:** Add the Interruptions pill to the Journal day stats.
 
 **Acceptance criteria:**
-- [x] Button disabled when the prompt is empty
-- [x] Creates a full task for tomorrow
-- [x] Avoids duplicate title and date
-- [x] Button shows Added for tomorrow after creation
-- [x] New task appears in the Calendar for tomorrow
+- [x] Count matches the selected day
+- [x] Grid fits on mobile
+- [x] Other stats still show
 
 **Verification:**
 - [x] Build passes
-- [x] Create a task and inspect `optima-tasks`
+- [x] Mobile check
 
-**Dependencies:** None
+**Dependencies:** Task 1
 
 **Files likely touched:**
 - `src/components/Journal.tsx`
-- `src/lib/focusData.ts`
 
 **Estimated scope:** Small
 
-## Task 4: World integration
-
-**Description:** Add the dashboard section to the World page and check responsive layout.
-
-**Acceptance criteria:**
-- [x] Dashboard appears below the room and summary cards
-- [x] No horizontal overflow at 390px
-- [x] Heatmap scrolls inside its own card
-- [x] Desktop layout stays readable
-
-**Verification:**
-- [x] Build passes
-- [x] Mobile and desktop screenshots
-
-**Dependencies:** Tasks 1, 2
-
-**Files likely touched:**
-- `src/components/World.tsx`
-
-**Estimated scope:** Small
-
-## Task 5: Docs and verification
+## Task 6: Docs and verification
 
 **Description:** Update README and run the full verification pass.
 
 **Acceptance criteria:**
-- [x] README lists the dashboard and heatmap
-- [x] README explains the journal-to-task action
+- [x] README lists the distraction tracker
+- [x] README mentions the new data key
 - [x] Build passes with the Pages base path
 - [x] Hydration errors are zero
 - [x] Lint does not increase
@@ -104,7 +125,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-4
+**Dependencies:** Tasks 1-5
 
 **Files likely touched:**
 - `README.md`

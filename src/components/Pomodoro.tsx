@@ -3,6 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import {
+  INTERRUPTION_REASONS,
+  loadInterruptions,
+  saveInterruptions,
+} from '@/lib/interruptions';
+import type { InterruptionEvent, InterruptionReason, InterruptionType } from '@/lib/interruptions';
 
 // iOS Safari does not expose the Notification API outside installed web apps,
 // and some WebKit builds throw when constructing one. Feature detect and contain
@@ -81,6 +87,7 @@ const BACKUP_KEYS = [
   'optima-project-goals',
   'optima-darkMode',
   'optima-journal',
+  'optima-interruptions',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -192,11 +199,17 @@ export default function Pomodoro() {
   const [newRepeatDays, setNewRepeatDays] = useState<number[]>([]);
   const [activeSection, setActiveSection] = useState<'focus' | 'schedule'>('focus');
   const [history, setHistory] = useState<DailyHistory[]>([]);
+  const [interruptions, setInterruptions] = useState<InterruptionEvent[]>([]);
+  const [pendingInterruptionId, setPendingInterruptionId] = useState<string | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartedAtRef = useRef<string | null>(null);
   const draggingRef = useRef(false);
+  const hiddenStartedAtRef = useRef<number | null>(null);
+  const recordInterruptionRef = useRef<
+    (type: InterruptionType, options?: { durationMinutes?: number }) => void
+  >(() => {});
 
   // Load saved data after hydration so the prerendered HTML matches the client.
   useEffect(() => {
@@ -205,6 +218,7 @@ export default function Pomodoro() {
     setTasks(initializeTasks());
     setTemplates(initializeTemplates());
     setHistory(initializeHistory());
+    setInterruptions(loadInterruptions());
     setTimeLeft(storedSettings.focus * 60);
     setHydrated(true);
   }, []);
@@ -280,6 +294,12 @@ export default function Pomodoro() {
       console.error('Failed to save history:', e);
     }
   }, [history, hydrated]);
+
+  // Save interruptions to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    saveInterruptions(interruptions);
+  }, [interruptions, hydrated]);
 
   const updateHistory = (pomoInc: number = 0, completedTask?: Task, session?: SessionRecord) => {
     const today = new Date().toISOString().split('T')[0];
@@ -438,6 +458,10 @@ export default function Pomodoro() {
         const journal = payload.data['optima-journal'];
         if (journal !== undefined && !Array.isArray(journal)) {
           throw new Error('The journal data in this backup is invalid.');
+        }
+        const interruptionData = payload.data['optima-interruptions'];
+        if (interruptionData !== undefined && !Array.isArray(interruptionData)) {
+          throw new Error('The interruption data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
@@ -684,11 +708,90 @@ export default function Pomodoro() {
     }
   };
 
+  const recordInterruption = (
+    type: InterruptionType,
+    options: { durationMinutes?: number } = {},
+  ) => {
+    if (mode !== 'focus') return;
+
+    const elapsedSeconds = Math.max(
+      0,
+      settings.focus * 60 - timeLeft - (options.durationMinutes ?? 0) * 60,
+    );
+    const linked = tasks.filter(t => activeTaskIds.includes(t.id));
+    const event: InterruptionEvent = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      date: new Date().toISOString().slice(0, 10),
+      startedAt: new Date().toISOString(),
+      type,
+      elapsedMinutes: Math.round((elapsedSeconds / 60) * 10) / 10,
+      durationMinutes: options.durationMinutes,
+      reason: null,
+      taskIds: linked.map(t => t.id),
+      taskTitles: linked.map(t => t.title),
+    };
+
+    setInterruptions(prev => [...prev, event]);
+    setPendingInterruptionId(event.id);
+  };
+
+  useEffect(() => {
+    recordInterruptionRef.current = recordInterruption;
+  });
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (isActive && mode === 'focus' && hiddenStartedAtRef.current === null) {
+          hiddenStartedAtRef.current = Date.now();
+        }
+        return;
+      }
+
+      const startedAt = hiddenStartedAtRef.current;
+      hiddenStartedAtRef.current = null;
+      if (!startedAt || mode !== 'focus') return;
+
+      const duration = Date.now() - startedAt;
+      if (duration >= 15000) {
+        recordInterruptionRef.current('tab_hidden', {
+          durationMinutes: Math.round(duration / 6000) / 10,
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isActive, mode]);
+
+  const setPendingInterruptionReason = (reason: InterruptionReason) => {
+    if (!pendingInterruptionId) return;
+
+    setInterruptions(prev =>
+      prev.map(event => (event.id === pendingInterruptionId ? { ...event, reason } : event)),
+    );
+    setPendingInterruptionId(null);
+  };
+
+  const dismissInterruptionPrompt = () => setPendingInterruptionId(null);
+
+  const skipTimer = () => {
+    if (mode === 'focus') recordInterruption('skip');
+    handleTimerComplete(false);
+  };
+
   const toggleTimer = () => {
-    if (!isActive && !sessionStartedAtRef.current) {
+    if (isActive) {
+      if (mode === 'focus') recordInterruption('pause');
+      setIsActive(false);
+      return;
+    }
+
+    if (!sessionStartedAtRef.current) {
       sessionStartedAtRef.current = new Date().toISOString();
     }
-    setIsActive(!isActive);
+    setPendingInterruptionId(null);
+    setIsActive(true);
   };
 
   const resetTimer = (newMode: Mode) => {
@@ -704,6 +807,9 @@ export default function Pomodoro() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const formatElapsed = (minutes: number) =>
+    minutes < 1 ? 'under a minute' : `${Math.round(minutes)} min`;
+
   const formatSessionTime = (iso?: string) => {
     if (!iso) return '--:--';
     const date = new Date(iso);
@@ -715,6 +821,14 @@ export default function Pomodoro() {
   const progress = 1 - (timeLeft / (settings[mode] * 60));
   const [displayMinutes, displaySeconds] = formatTime(timeLeft).split(':');
   const linkedTasks = tasks.filter(t => activeTaskIds.includes(t.id));
+  const pendingInterruption = interruptions.find(event => event.id === pendingInterruptionId);
+  const interruptionMessage = pendingInterruption
+    ? pendingInterruption.type === 'tab_hidden'
+      ? `You were away for ${formatElapsed(pendingInterruption.durationMinutes ?? 0)}. What happened?`
+      : pendingInterruption.type === 'skip'
+        ? 'Session ended early. What got in the way?'
+        : `Paused after ${formatElapsed(pendingInterruption.elapsedMinutes)}. What interrupted you?`
+    : '';
   const today = new Date().toISOString().split('T')[0];
   const visibleTasks = tasks.filter(t =>
     !t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id)
@@ -830,13 +944,53 @@ export default function Pomodoro() {
               <motion.button 
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                onClick={() => handleTimerComplete(false)}
+                onClick={skipTimer}
                 className="w-14 h-14 rounded-2xl bg-[var(--surface-secondary)] flex items-center justify-center text-[var(--foreground)] opacity-70 hover:opacity-100 transition-colors sm:w-16 sm:h-16"
               >
                 <SkipForward className="w-6 h-6 fill-current" />
               </motion.button>
             )}
           </div>
+
+          {pendingInterruption && (
+            <div className="mt-6 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-left">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
+                    Quick check-in
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-[var(--foreground)]">{interruptionMessage}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissInterruptionPrompt}
+                  aria-label="Dismiss check-in"
+                  className="text-[var(--foreground)] opacity-40 transition hover:opacity-80"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {INTERRUPTION_REASONS.map(reason => (
+                  <button
+                    key={reason.value}
+                    type="button"
+                    onClick={() => setPendingInterruptionReason(reason.value)}
+                    className="rounded-lg bg-[var(--surface)] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-tight text-[var(--foreground)] opacity-70 transition hover:opacity-100"
+                  >
+                    {reason.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={dismissInterruptionPrompt}
+                className="mt-3 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-40 transition hover:opacity-70"
+              >
+                Skip this check-in
+              </button>
+            </div>
+          )}
         </motion.div>
 
         {/* Task Section */}

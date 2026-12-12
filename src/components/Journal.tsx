@@ -12,6 +12,7 @@ import {
   notifyTasksChanged,
 } from '@/lib/focusData';
 import type { TaskRecord } from '@/lib/focusData';
+import { loadInterruptions } from '@/lib/interruptions';
 
 type JournalEntry = {
   date: string;
@@ -115,6 +116,7 @@ export default function Journal() {
     history: loadHistory(),
     focus: loadFocusMinutes(),
     tasks: loadTasks(),
+    interruptions: loadInterruptions(),
   }));
   const [entries, setEntries] = useState<JournalEntry[]>(data.entries);
   const [tasks, setTasks] = useState<TaskRecord[]>(data.tasks);
@@ -125,6 +127,7 @@ export default function Journal() {
   const today = dayKey();
   const entry = entries.find((item) => item.date === selectedDate) ?? emptyEntry(selectedDate);
   const stats = getDayStats(history, selectedDate, focus);
+  const dayInterruptions = data.interruptions.filter((event) => event.date === selectedDate).length;
   const thought = thoughtFor(selectedDate);
   const selectedMood = moodLabel(entry.mood);
   const tomorrow = dayKey(1);
@@ -299,10 +302,11 @@ export default function Journal() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatPill label="Focus" value={formatMinutes(stats.minutes)} />
               <StatPill label="Sessions" value={String(stats.sessions)} />
               <StatPill label="Tasks" value={String(stats.tasks)} />
+              <StatPill label="Interruptions" value={String(dayInterruptions)} />
             </div>
 
             <div className="space-y-4">
