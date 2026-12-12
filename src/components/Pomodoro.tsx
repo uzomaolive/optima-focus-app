@@ -94,6 +94,7 @@ const BACKUP_KEYS = [
   'optima-darkMode',
   'optima-journal',
   'optima-interruptions',
+  'optima-sound',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -484,6 +485,10 @@ export default function Pomodoro() {
         const interruptionData = payload.data['optima-interruptions'];
         if (interruptionData !== undefined && !Array.isArray(interruptionData)) {
           throw new Error('The interruption data in this backup is invalid.');
+        }
+        const sound = payload.data['optima-sound'];
+        if (sound !== undefined && (typeof sound !== 'object' || sound === null)) {
+          throw new Error('The sound data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
