@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload } from 'lucide-react';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 // iOS Safari does not expose the Notification API outside installed web apps,
@@ -195,6 +195,7 @@ export default function Pomodoro() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartedAtRef = useRef<string | null>(null);
+  const draggingRef = useRef(false);
 
   // Load saved data after hydration so the prerendered HTML matches the client.
   useEffect(() => {
@@ -756,13 +757,17 @@ export default function Pomodoro() {
           </div>
 
           <div className="mb-6 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--foreground)] opacity-60">
-            <Link2 className="w-3.5 h-3.5" />
+            {linkedTasks.length > 0 ? (
+              <Check className="w-3.5 h-3.5 text-[var(--accent)]" />
+            ) : (
+              <Link2 className="w-3.5 h-3.5" />
+            )}
             <span className="max-w-full truncate">
               {linkedTasks.length === 0
-                ? 'No task linked'
-                : linkedTasks.length === 1
+                ? 'No task selected'
+                : `Selected: ${linkedTasks.length === 1
                   ? linkedTasks[0].title
-                  : `${linkedTasks[0].title} +${linkedTasks.length - 1} more`}
+                  : `${linkedTasks[0].title} +${linkedTasks.length - 1} more`}`}
             </span>
           </div>
 
@@ -827,7 +832,7 @@ export default function Pomodoro() {
           </div>
           {isActive && (
             <p className="px-2 text-xs font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
-              Pause the timer to change linked tasks
+              Pause the timer to change the selected tasks
             </p>
           )}
 
@@ -843,8 +848,18 @@ export default function Pomodoro() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   whileDrag={{ scale: 1.02, zIndex: 20 }}
-                  className={`task-item flex flex-col p-5 rounded-3xl bg-[var(--surface-secondary)] border border-[var(--border)] shadow-sm ${
-                    activeTaskIds.includes(task.id) ? 'ring-2 ring-[var(--accent)] shadow-md' : ''
+                  onClick={() => {
+                    if (draggingRef.current || editingTaskId === task.id) return;
+                    toggleTaskLink(task.id);
+                  }}
+                  onDragStart={() => { draggingRef.current = true; }}
+                  onDragEnd={() => {
+                    window.setTimeout(() => { draggingRef.current = false; }, 0);
+                  }}
+                  className={`task-item flex flex-col p-5 rounded-3xl border shadow-sm cursor-pointer transition ${
+                    activeTaskIds.includes(task.id)
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent)] shadow-md'
+                      : 'border-[var(--border)] bg-[var(--surface-secondary)]'
                   } ${task.completed ? 'opacity-50' : ''}`}
                 >
                   {editingTaskId === task.id ? (
@@ -954,7 +969,7 @@ export default function Pomodoro() {
                     </form>
                   ) : (
                     <>
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-wrap items-center gap-4">
                           <GripVertical
                             className="w-4 h-4 flex-shrink-0 cursor-grab text-[var(--foreground)] opacity-30 active:cursor-grabbing"
                             aria-hidden="true"
@@ -968,7 +983,7 @@ export default function Pomodoro() {
                             {task.completed && <CheckCircle className="w-4 h-4" />}
                           </button>
                           
-                          <div className="flex-1 flex flex-col">
+                          <div className="min-w-0 flex-1 flex flex-col">
                             <span className={`font-bold text-[var(--foreground)] ${task.completed ? 'line-through opacity-40' : ''}`}>
                               {task.title}
                             </span>
@@ -993,19 +1008,24 @@ export default function Pomodoro() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex basis-full flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] pt-3 sm:basis-auto sm:border-0 sm:pt-0">
                           <button
                             onClick={(e) => { e.stopPropagation(); toggleTaskLink(task.id); }}
                             disabled={isActive}
-                            aria-label={activeTaskIds.includes(task.id) ? 'Unlink task from session' : 'Link task to session'}
+                            aria-label={activeTaskIds.includes(task.id) ? 'Deselect task' : 'Select task'}
+                            aria-pressed={activeTaskIds.includes(task.id)}
                             className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-tight transition ${
                               activeTaskIds.includes(task.id)
                                 ? 'bg-[var(--accent)] text-white'
                                 : 'bg-[var(--surface)] text-[var(--foreground)] opacity-60 hover:opacity-100'
                             } ${isActive ? 'cursor-not-allowed opacity-30' : ''}`}
                           >
-                            <Link2 className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">{activeTaskIds.includes(task.id) ? 'Linked' : 'Link'}</span>
+                            {activeTaskIds.includes(task.id) ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Link2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>{activeTaskIds.includes(task.id) ? 'Selected' : 'Select'}</span>
                           </button>
                           <span className="text-sm font-bold text-[var(--foreground)] opacity-70 font-mono">
                             {task.actPomos}/{task.estPomos}
@@ -1282,14 +1302,25 @@ export default function Pomodoro() {
                       setActiveSection('focus');
                       if (!activeTaskIds.includes(task.id)) toggleTaskLink(task.id);
                     }}
-                    className="task-item p-5 rounded-3xl bg-[var(--surface-secondary)] border border-[var(--border)] flex items-center justify-between group cursor-pointer"
+                    className={`task-item p-5 rounded-3xl border flex items-center justify-between group cursor-pointer ${
+                      activeTaskIds.includes(task.id)
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] ring-2 ring-[var(--accent)]'
+                        : 'border-[var(--border)] bg-[var(--surface-secondary)]'
+                    }`}
                   >
                     <div className="flex items-center gap-4">
                       <div className={`w-3 h-3 rounded-full ${task.completed ? 'bg-green-500' : 'bg-[var(--border)]'}`} />
                       <div className="flex flex-col">
-                        <span className={`font-bold ${task.completed ? 'line-through opacity-40' : 'text-[var(--foreground)]'}`}>
-                          {task.title}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`font-bold ${task.completed ? 'line-through opacity-40' : 'text-[var(--foreground)]'}`}>
+                            {task.title}
+                          </span>
+                          {activeTaskIds.includes(task.id) && (
+                            <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-white">
+                              Selected
+                            </span>
+                          )}
+                        </div>
                         {task.scheduledTime && (
                           <span className="text-[10px] font-black text-[var(--accent)] uppercase tracking-widest mt-0.5">
                             {task.scheduledTime}
@@ -1299,7 +1330,7 @@ export default function Pomodoro() {
                     </div>
                     <div className="flex items-center gap-4 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button onClick={(e) => { e.stopPropagation(); startEditing(task); }} className="text-[var(--foreground)] opacity-50 hover:text-zinc-600"><Edit2 className="w-4 h-4" /></button>
-                      <button onClick={(e) => { e.stopPropagation(); setTasks(tasks.filter(t => t.id !== task.id)); }} className="text-red-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
+                      <button onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }} className="text-red-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </motion.div>
                 ))}
