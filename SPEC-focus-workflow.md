@@ -1,0 +1,136 @@
+# Spec: Focus Workflow
+
+## Objective
+
+Make the timer usable for real work sessions: several tasks can share one focus block, tasks can be reordered, completed sessions are recorded and exportable, and the timer no longer flickers.
+
+User stories:
+
+- As a user, I can link cooking and cleaning to one focus session and both tasks progress when the session ends.
+- As a user, I can drag tasks into the order I want and the order survives a reload.
+- As a user, I can edit focus, short break, and long break minutes in settings, exactly as the app does today.
+- As a user, I can see what I completed each day and export my records.
+- As a user, the timer digits stay steady while the colon blinks.
+
+## Naming
+
+The multi-task feature is called **Parallel Focus**. Tasks attached to the current session are **linked tasks**.
+
+## Tech Stack
+
+- Next.js 16 App Router, static export
+- React 19
+- Tailwind CSS 4
+- Framer Motion 12, including `Reorder` for drag and drop
+- Browser `localStorage` for all data
+
+## Commands
+
+```bash
+npm run dev
+npm run build
+npm run lint
+NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build
+```
+
+## Project Structure
+
+```text
+src/app                 App shell and theme
+src/components          Pomodoro and Calendar views
+tasks/                  Plan and task checklist
+```
+
+## Capability Map
+
+| Module id | Responsibility | Depends on |
+|---|---|---|
+| timer-visual | Steady timer digits, blinking colon only while running | none |
+| parallel-focus | Link several tasks to one session, credit each on completion | none |
+| task-order | Drag to reorder tasks, persisted in task order | none |
+| session-log | Session records in history, Insights list, JSON export and import | parallel-focus |
+
+Build order: timer-visual, parallel-focus, task-order, session-log.
+
+## Requirements
+
+### Timer settings (unchanged)
+
+- Focus, short break, and long break minutes remain editable in the existing settings modal.
+- Saving settings resets an idle timer to the selected mode length.
+- No per-task duration and no extra timer controls are added.
+
+### timer-visual
+
+- The timer digits do not re-animate every second.
+- The colon blinks once per second only while the timer is running.
+- The blink is disabled under `prefers-reduced-motion: reduce`.
+
+### parallel-focus
+
+- `activeTaskIds: string[]` replaces the single active task.
+- Clicking the link control on a task adds or removes it from the current session.
+- Linked tasks are highlighted.
+- Task linking is disabled while the timer is running. A hint explains why.
+- Completing a focus session adds one pomodoro to every linked task.
+- The daily session count increases once per completed session, not once per linked task.
+- Skipping a session does not credit tasks or record a session.
+- Removing or completing a task also unlinks it.
+
+### task-order
+
+- Tasks can be dragged to reorder using Framer Motion `Reorder`.
+- Dragging works with touch. A grip icon marks the drag affordance.
+- Order is stored in the task array in `localStorage` and survives reload.
+- Reordering a filtered list preserves the position of hidden tasks.
+
+### session-log
+
+- `DailyHistory` gains optional `sessions: SessionRecord[]`.
+- A `SessionRecord` stores id, startedAt, endedAt, minutes, mode, taskIds, and taskTitles.
+- `minutes` is the configured focus length for that session.
+- Completing a focus session appends a record and increments the daily pomodoro count.
+- Insights lists each session with time range, duration, and linked task titles. Old history without sessions still renders.
+- Insights offers JSON export and import covering tasks, settings, history, templates, project goals, and dark mode.
+- Import validates the payload, asks for confirmation, writes the data, and reloads.
+
+## Data Changes
+
+- `DailyHistory.sessions?: SessionRecord[]`
+- No new localStorage keys. Sessions live inside `optima-history`.
+- Existing tasks and history load without migration.
+
+## Assumptions
+
+1. One timer runs per session. Parallel Focus credits every linked task; it does not run several timers.
+2. Timer length stays global through the existing settings modal. The user likes that editing flow as is.
+3. Records stay per device in `localStorage`. Export and import provide manual backup and transfer.
+4. No new runtime dependencies. Framer Motion already provides drag support.
+
+## Testing Strategy
+
+- Build with `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`.
+- Headless browser verification at 390 x 844 and 1280 x 900 for:
+  - timer countdown, pause, skip without credit
+  - linking two tasks and completion credit
+  - drag reorder and reload persistence
+  - settings edit updates focus, short break, and long break
+  - session record rendering
+  - export payload shape and import round trip
+- Keep the existing pre-existing lint findings out of scope; the error count must not increase.
+
+## Boundaries
+
+- Always: run the build, verify mobile and desktop, update README.
+- Ask first: adding dependencies, changing the data model beyond the fields above, cross-device sync.
+- Never: deploy unmerged work, remove existing history data, add a reviewer who is not on the project.
+
+## Success Criteria
+
+- Two linked tasks each gain one pomodoro from a single completed session, and the day records one session containing both titles.
+- Dragging changes order, and the order is the same after reload.
+- Editing focus, short break, and long break in settings changes the idle timer and persists after reload.
+- A completed session appears in Insights with its time range, duration, and tasks.
+- Export produces a JSON file that imports and restores tasks, settings, and history.
+- Timer digits stay still; only the colon blinks while running.
+- Mobile layout has no horizontal overflow in any view.

@@ -54,6 +54,21 @@ body {
   box-shadow: 0 20px 40px -12px rgba(0,0,0,0.5);
 }
 
+@keyframes timer-colon-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0.2; }
+}
+
+.timer-colon {
+  animation: timer-colon-blink 1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-colon {
+    animation: none;
+  }
+}
+
 .task-item {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }

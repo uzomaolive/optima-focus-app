@@ -16,16 +16,21 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Features
 
 - Pomodoro timer with work, short break, and long break sessions
+- Focus, short break, and long break minutes editable in settings
+- Parallel Focus: link several tasks to one focus session and credit them all
+- Drag tasks to reorder them, saved across reloads
 - Task list with priorities, estimates, and completion tracking
 - Recurring tasks for daily, weekly, and selected days
 - Task templates for repeatable work
 - Project goals with progress tracking
 - Calendar view for planning and reviewing sessions
+- Session log in Insights with time, duration, and linked tasks
+- JSON export and import for backing up or moving your data
 - Dark mode
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, and history. Clearing site data removes it.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, and history. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

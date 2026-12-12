@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload } from 'lucide-react';
+import { motion, AnimatePresence, Reorder } from 'framer-motion';
 
 // iOS Safari does not expose the Notification API outside installed web apps,
 // and some WebKit builds throw when constructing one. Feature detect and contain
@@ -56,11 +56,31 @@ interface Task {
   repeatDays?: number[];
 }
 
+interface SessionRecord {
+  id: string;
+  startedAt: string;
+  endedAt: string;
+  minutes: number;
+  mode: Mode;
+  taskIds: string[];
+  taskTitles: string[];
+}
+
 interface DailyHistory {
   date: string; // YYYY-MM-DD
   pomosCount: number;
   completedTasks: { title: string; actPomos: number; estPomos: number; startTime?: string; endTime?: string }[];
+  sessions?: SessionRecord[];
 }
+
+const BACKUP_KEYS = [
+  'optima-tasks',
+  'optima-settings',
+  'optima-history',
+  'optima-task-templates',
+  'optima-project-goals',
+  'optima-darkMode',
+] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
   focus: { color: '#ef4444', label: 'Focus', bg: '#fff' },
@@ -82,21 +102,36 @@ const initializeTasks = (): Task[] => {
   if (typeof window === 'undefined') return [];
   try {
     const saved = localStorage.getItem('optima-tasks');
-    return saved ? JSON.parse(saved) : [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
     console.error('Failed to load tasks:', e);
     return [];
   }
 };
 
-const initializeSettings = () => {
-  if (typeof window === 'undefined') return { focus: 25, short: 5, long: 15 };
+type Settings = { focus: number; short: number; long: number };
+
+const DEFAULT_SETTINGS: Settings = { focus: 25, short: 5, long: 15 };
+
+const initializeSettings = (): Settings => {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   try {
     const saved = localStorage.getItem('optima-settings');
-    return saved ? JSON.parse(saved) : { focus: 25, short: 5, long: 15 };
+    if (!saved) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(saved);
+    const clamp = (value: unknown, fallback: number) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.min(180, Math.max(1, Math.round(number))) : fallback;
+    };
+    return {
+      focus: clamp(parsed?.focus, DEFAULT_SETTINGS.focus),
+      short: clamp(parsed?.short, DEFAULT_SETTINGS.short),
+      long: clamp(parsed?.long, DEFAULT_SETTINGS.long),
+    };
   } catch (e) {
     console.error('Failed to load settings:', e);
-    return { focus: 25, short: 5, long: 15 };
+    return DEFAULT_SETTINGS;
   }
 };
 
@@ -104,7 +139,8 @@ const initializeHistory = (): DailyHistory[] => {
   if (typeof window === 'undefined') return [];
   try {
     const saved = localStorage.getItem('optima-history');
-    return saved ? JSON.parse(saved) : [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
     console.error('Failed to load history:', e);
     return [];
@@ -115,7 +151,8 @@ const initializeTemplates = (): TaskTemplate[] => {
   if (typeof window === 'undefined') return [];
   try {
     const saved = localStorage.getItem('optima-task-templates');
-    return saved ? JSON.parse(saved) : [];
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch (e) {
     console.error('Failed to load templates:', e);
     return [];
@@ -123,16 +160,17 @@ const initializeTemplates = (): TaskTemplate[] => {
 };
 
 export default function Pomodoro() {
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [timeLeft, setTimeLeft] = useState(DEFAULT_SETTINGS.focus * 60);
   const [isActive, setIsActive] = useState(false);
   const [mode, setMode] = useState<Mode>('focus');
-  const [tasks, setTasks] = useState<Task[]>(() => initializeTasks());
-  const [templates, setTemplates] = useState<TaskTemplate[]>(() => initializeTemplates());
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
-  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [activeTaskIds, setActiveTaskIds] = useState<string[]>([]);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [settings, setSettings] = useState(() => initializeSettings());
+  const [hydrated, setHydrated] = useState(false);
   
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -152,10 +190,22 @@ export default function Pomodoro() {
   const [newRepeatType, setNewRepeatType] = useState<RepeatType>('none');
   const [newRepeatDays, setNewRepeatDays] = useState<number[]>([]);
   const [activeSection, setActiveSection] = useState<'focus' | 'schedule'>('focus');
-  const [history, setHistory] = useState<DailyHistory[]>(() => initializeHistory());
+  const [history, setHistory] = useState<DailyHistory[]>([]);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const reminderIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const sessionStartedAtRef = useRef<string | null>(null);
+
+  // Load saved data after hydration so the prerendered HTML matches the client.
+  useEffect(() => {
+    const storedSettings = initializeSettings();
+    setSettings(storedSettings);
+    setTasks(initializeTasks());
+    setTemplates(initializeTemplates());
+    setHistory(initializeHistory());
+    setTimeLeft(storedSettings.focus * 60);
+    setHydrated(true);
+  }, []);
 
   // Request notification permissions on mount
   useEffect(() => {
@@ -194,32 +244,35 @@ export default function Pomodoro() {
 
   // Save tasks to localStorage
   useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem('optima-tasks', JSON.stringify(tasks));
     } catch (e) {
       console.error('Failed to save tasks:', e);
     }
-  }, [tasks]);
+  }, [tasks, hydrated]);
 
   // Save settings to localStorage
   useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem('optima-settings', JSON.stringify(settings));
     } catch (e) {
       console.error('Failed to save settings:', e);
     }
-  }, [settings]);
+  }, [settings, hydrated]);
 
   // Save history to localStorage
   useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem('optima-history', JSON.stringify(history));
     } catch (e) {
       console.error('Failed to save history:', e);
     }
-  }, [history]);
+  }, [history, hydrated]);
 
-  const updateHistory = (pomoInc: number = 0, completedTask?: Task) => {
+  const updateHistory = (pomoInc: number = 0, completedTask?: Task, session?: SessionRecord) => {
     const today = new Date().toISOString().split('T')[0];
     setHistory(prev => {
       const existing = prev.find(h => h.date === today);
@@ -235,13 +288,15 @@ export default function Pomodoro() {
         return prev.map(h => h.date === today ? {
           ...h,
           pomosCount: h.pomosCount + pomoInc,
-          completedTasks: taskData ? [...h.completedTasks, taskData] : h.completedTasks
+          completedTasks: taskData ? [...h.completedTasks, taskData] : h.completedTasks,
+          sessions: session ? [...(h.sessions ?? []), session] : h.sessions
         } : h);
       } else {
         return [...prev, {
           date: today,
           pomosCount: pomoInc,
-          completedTasks: taskData ? [taskData] : []
+          completedTasks: taskData ? [taskData] : [],
+          sessions: session ? [session] : []
         }];
       }
     });
@@ -300,14 +355,126 @@ export default function Pomodoro() {
     return labels ? labels : 'Specific days';
   };
 
-  const handleTaskSelect = (id: string) => {
-    setActiveTaskId(id);
-    setTasks(prev => prev.map(t => {
-      if (t.id === id && !t.startTime) {
-        return { ...t, startTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+  const exportBackup = () => {
+    try {
+      const data: Record<string, unknown> = {};
+      for (const key of BACKUP_KEYS) {
+        const raw = localStorage.getItem(key);
+        if (raw === null) continue;
+        try {
+          data[key] = JSON.parse(raw);
+        } catch {
+          data[key] = raw;
+        }
       }
-      return t;
-    }));
+
+      const payload = {
+        app: 'optima-focus',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `optima-focus-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      alert('Could not export your data. Please try again.');
+      console.error(error);
+    }
+  };
+
+  const importBackup = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const payload = JSON.parse(String(reader.result)) as {
+          app?: string;
+          data?: Record<string, unknown>;
+        };
+
+        if (payload.app !== 'optima-focus' || !payload.data || typeof payload.data !== 'object') {
+          throw new Error('This is not an Optima Focus backup file.');
+        }
+
+        const keys = Object.keys(payload.data);
+        if (keys.length === 0) {
+          throw new Error('The backup does not contain any Optima Focus data.');
+        }
+        if (keys.some(key => !(BACKUP_KEYS as readonly string[]).includes(key))) {
+          throw new Error('The backup contains unrecognized data.');
+        }
+
+        const tasks = payload.data['optima-tasks'];
+        const history = payload.data['optima-history'];
+        const settings = payload.data['optima-settings'];
+        if (tasks !== undefined && !Array.isArray(tasks)) {
+          throw new Error('The task data in this backup is invalid.');
+        }
+        if (history !== undefined && !Array.isArray(history)) {
+          throw new Error('The history data in this backup is invalid.');
+        }
+        if (settings !== undefined && (typeof settings !== 'object' || settings === null)) {
+          throw new Error('The settings data in this backup is invalid.');
+        }
+
+        if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
+
+        for (const key of BACKUP_KEYS) {
+          localStorage.removeItem(key);
+        }
+        for (const [key, value] of Object.entries(payload.data)) {
+          localStorage.setItem(key, JSON.stringify(value));
+        }
+        window.location.reload();
+      } catch (error) {
+        alert(error instanceof Error ? error.message : 'Could not import this file.');
+        console.error(error);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const deleteTask = (id: string) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+    setActiveTaskIds(prev => prev.filter(taskId => taskId !== id));
+  };
+
+  const handleReorder = (orderedVisibleIds: string[]) => {
+    const visibleSet = new Set(orderedVisibleIds);
+    setTasks(prev => {
+      const byId = new Map(prev.map(task => [task.id, task]));
+      const reordered = orderedVisibleIds
+        .map(id => byId.get(id))
+        .filter((task): task is Task => Boolean(task));
+      let cursor = 0;
+      return prev.map(task => (visibleSet.has(task.id) ? reordered[cursor++] : task));
+    });
+  };
+
+  const toggleTaskLink = (id: string) => {
+    if (isActive) return;
+    const isLinked = activeTaskIds.includes(id);
+    const nextIds = isLinked ? activeTaskIds.filter(taskId => taskId !== id) : [...activeTaskIds, id];
+
+    setActiveTaskIds(nextIds);
+    if (!isLinked) {
+      setTasks(prev => prev.map(t => {
+        if (t.id === id && !t.startTime) {
+          return { ...t, startTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+        }
+        return t;
+      }));
+    }
   };
 
   const toggleTaskComplete = (id: string) => {
@@ -317,6 +484,7 @@ export default function Pomodoro() {
     
     let updatedTask = { ...task, completed: isNowCompleted };
     if (isNowCompleted) {
+      setActiveTaskIds(prev => prev.filter(taskId => taskId !== id));
       updatedTask.endTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const today = new Date().toISOString().split('T')[0];
       setHistory(prev => {
@@ -390,7 +558,7 @@ export default function Pomodoro() {
 
     setTasks(prev => [...prev, ...newTasks]);
     setIsTemplatesOpen(false);
-    if (!activeTaskId && newTasks.length > 0) setActiveTaskId(newTasks[0].id);
+    if (activeTaskIds.length === 0 && newTasks.length > 0) setActiveTaskIds([newTasks[0].id]);
   };
 
   const saveTaskEdit = (e: React.FormEvent) => {
@@ -408,6 +576,10 @@ export default function Pomodoro() {
       reminderSent: false // Reset reminder sent status on edit
     } : t));
     setEditingTaskId(null);
+  };
+
+  const openAddTask = () => {
+    setIsAdding(true);
   };
 
   const startEditing = (task: Task) => {
@@ -446,7 +618,7 @@ export default function Pomodoro() {
     setNewRepeatType('none');
     setNewRepeatDays([]);
     setIsAdding(false);
-    if (!activeTaskId) setActiveTaskId(newTask.id);
+    if (activeTaskIds.length === 0) setActiveTaskIds([newTask.id]);
   };
 
 
@@ -454,9 +626,12 @@ export default function Pomodoro() {
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', MODES[mode].color);
     document.documentElement.style.setProperty('--accent-soft', `${MODES[mode].color}1a`);
-    const activeTask = tasks.find(t => t.id === activeTaskId);
-    document.title = `${formatTime(timeLeft)} • ${activeTask ? activeTask.title : MODES[mode].label}`;
-  }, [mode, timeLeft, activeTaskId, tasks]);
+    const activeTasks = tasks.filter(t => activeTaskIds.includes(t.id));
+    const activeLabel = activeTasks.length > 0
+      ? `${activeTasks[0].title}${activeTasks.length > 1 ? ` +${activeTasks.length - 1}` : ''}`
+      : MODES[mode].label;
+    document.title = `${formatTime(timeLeft)} • ${activeLabel}`;
+  }, [mode, timeLeft, activeTaskIds, tasks]);
 
   // Timer Logic
   useEffect(() => {
@@ -470,22 +645,42 @@ export default function Pomodoro() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isActive, timeLeft]);
 
-  const handleTimerComplete = () => {
+  const handleTimerComplete = (completed: boolean = true) => {
     setIsActive(false);
-    if (mode === 'focus') {
-      updateHistory(1);
-      if (activeTaskId) {
-        setTasks(prev => prev.map(t => t.id === activeTaskId ? { ...t, actPomos: t.actPomos + 1 } : t));
+    if (mode === 'focus' && completed) {
+      const endedAt = new Date().toISOString();
+      const linked = tasks.filter(t => activeTaskIds.includes(t.id));
+      const session: SessionRecord = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        startedAt: sessionStartedAtRef.current ?? endedAt,
+        endedAt,
+        minutes: Math.max(1, Math.round(settings.focus)),
+        mode: 'focus',
+        taskIds: linked.map(t => t.id),
+        taskTitles: linked.map(t => t.title),
+      };
+
+      updateHistory(1, undefined, session);
+      if (linked.length > 0) {
+        setTasks(prev => prev.map(t => activeTaskIds.includes(t.id) ? { ...t, actPomos: t.actPomos + 1 } : t));
       }
     }
     resetTimer(mode === 'focus' ? 'short' : 'focus');
-    showNotification('Timer Finished!', mode === 'focus' ? 'Break time!' : 'Back to focus!');
+    if (completed) {
+      showNotification('Timer Finished!', mode === 'focus' ? 'Break time!' : 'Back to focus!');
+    }
   };
 
-  const toggleTimer = () => setIsActive(!isActive);
+  const toggleTimer = () => {
+    if (!isActive && !sessionStartedAtRef.current) {
+      sessionStartedAtRef.current = new Date().toISOString();
+    }
+    setIsActive(!isActive);
+  };
 
   const resetTimer = (newMode: Mode) => {
     setIsActive(false);
+    sessionStartedAtRef.current = null;
     setMode(newMode);
     setTimeLeft(settings[newMode] * 60);
   };
@@ -497,6 +692,13 @@ export default function Pomodoro() {
   };
 
   const progress = 1 - (timeLeft / (settings[mode] * 60));
+  const [displayMinutes, displaySeconds] = formatTime(timeLeft).split(':');
+  const linkedTasks = tasks.filter(t => activeTaskIds.includes(t.id));
+  const today = new Date().toISOString().split('T')[0];
+  const visibleTasks = tasks.filter(t =>
+    !t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id)
+  );
+  const visibleTaskIds = visibleTasks.map(t => t.id);
 
   return (
     <div className="min-h-screen bg-[var(--background)] selection:bg-[var(--accent-soft)] selection:text-[var(--accent)] transition-colors duration-1000">
@@ -548,9 +750,20 @@ export default function Pomodoro() {
           <div className="absolute top-0 left-0 w-full h-1 bg-black/[0.02] dark:bg-white/[0.03]">
             <motion.div 
               initial={false}
-              animate={{ width: `${progress * 100}%` }}
+              animate={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
               className="h-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)] transition-all duration-1000"
             />
+          </div>
+
+          <div className="mb-6 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-[var(--foreground)] opacity-60">
+            <Link2 className="w-3.5 h-3.5" />
+            <span className="max-w-full truncate">
+              {linkedTasks.length === 0
+                ? 'No task linked'
+                : linkedTasks.length === 1
+                  ? linkedTasks[0].title
+                  : `${linkedTasks[0].title} +${linkedTasks.length - 1} more`}
+            </span>
           </div>
 
           <div className="flex justify-center gap-1 sm:gap-1.5 mb-8 sm:mb-10 p-1 bg-[var(--surface-secondary)] rounded-2xl w-fit mx-auto border border-[var(--border)]">
@@ -569,14 +782,11 @@ export default function Pomodoro() {
             ))}
           </div>
 
-          <motion.h2 
-            key={`${mode}-${timeLeft}`}
-            initial={{ y: 5, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="text-[clamp(4rem,20vw,9.5rem)] font-black text-[var(--foreground)] tabular-nums leading-none tracking-tighter mb-8 sm:mb-12"
-          >
-            {formatTime(timeLeft)}
-          </motion.h2>
+          <h2 className="text-[clamp(4rem,20vw,9.5rem)] font-black text-[var(--foreground)] tabular-nums leading-none tracking-tighter mb-8 sm:mb-12">
+            {displayMinutes}
+            <span className={isActive ? 'timer-colon' : ''}>:</span>
+            {displaySeconds}
+          </h2>
 
           <div className="flex items-center justify-center gap-3 sm:gap-6">
             <motion.button
@@ -595,7 +805,7 @@ export default function Pomodoro() {
               <motion.button 
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                onClick={() => handleTimerComplete()}
+                onClick={() => handleTimerComplete(false)}
                 className="w-14 h-14 rounded-2xl bg-[var(--surface-secondary)] flex items-center justify-center text-[var(--foreground)] opacity-70 hover:opacity-100 transition-colors sm:w-16 sm:h-16"
               >
                 <SkipForward className="w-6 h-6 fill-current" />
@@ -609,28 +819,32 @@ export default function Pomodoro() {
           <div className="flex justify-between items-center px-2">
             <h3 className="text-lg font-bold text-[var(--foreground)]">Tasks</h3>
             <button 
-              onClick={() => { if(confirm('Clear tasks?')) setTasks([]); }}
+              onClick={() => { if(confirm('Clear tasks?')) { setTasks([]); setActiveTaskIds([]); } }}
               className="text-gray-400 hover:text-red-500 transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
+          {isActive && (
+            <p className="px-2 text-xs font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
+              Pause the timer to change linked tasks
+            </p>
+          )}
 
-          <div className="space-y-3">
+          <Reorder.Group as="div" axis="y" values={visibleTaskIds} onReorder={handleReorder} className="space-y-3">
             <AnimatePresence mode="popLayout">
-              {tasks.filter(t => {
-                const today = new Date().toISOString().split('T')[0];
-                return !t.scheduledDate || t.scheduledDate === today || t.id === activeTaskId;
-              }).map((task) => (
-                <motion.div
+              {visibleTasks.map((task) => (
+                <Reorder.Item
+                  as="div"
                   key={task.id}
+                  value={task.id}
                   layout
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  onClick={() => handleTaskSelect(task.id)}
-                  className={`task-item flex flex-col p-5 rounded-3xl bg-[var(--surface-secondary)] border border-[var(--border)] cursor-pointer shadow-sm ${
-                    activeTaskId === task.id ? 'ring-2 ring-[var(--accent)] shadow-md' : ''
+                  whileDrag={{ scale: 1.02, zIndex: 20 }}
+                  className={`task-item flex flex-col p-5 rounded-3xl bg-[var(--surface-secondary)] border border-[var(--border)] shadow-sm ${
+                    activeTaskIds.includes(task.id) ? 'ring-2 ring-[var(--accent)] shadow-md' : ''
                   } ${task.completed ? 'opacity-50' : ''}`}
                 >
                   {editingTaskId === task.id ? (
@@ -719,16 +933,18 @@ export default function Pomodoro() {
                           </>
                         )}
                       </div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <span className="font-bold text-xs uppercase tracking-widest text-[var(--foreground)] opacity-70">Est. Pomos</span>
-                          <input
-                            type="number"
-                            min="1"
-                            value={editEstPomos}
-                            onChange={(e) => setEditEstPomos(parseInt(e.target.value))}
-                            className="w-16 p-2 bg-[var(--surface-secondary)] rounded-xl font-bold text-center text-[var(--foreground)]"
-                          />
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
+                          <label className="flex items-center gap-2">
+                            <span className="font-bold text-xs uppercase tracking-widest text-[var(--foreground)] opacity-70">Est. Pomos</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={editEstPomos}
+                              onChange={(e) => setEditEstPomos(parseInt(e.target.value))}
+                              className="w-16 p-2 bg-[var(--surface-secondary)] rounded-xl font-bold text-center text-[var(--foreground)]"
+                            />
+                          </label>
                         </div>
                         <div className="flex gap-2">
                           <button type="button" onClick={() => setEditingTaskId(null)} className="px-4 py-2 font-bold text-[var(--foreground)] opacity-70">Cancel</button>
@@ -739,6 +955,10 @@ export default function Pomodoro() {
                   ) : (
                     <>
                       <div className="flex items-center gap-4">
+                          <GripVertical
+                            className="w-4 h-4 flex-shrink-0 cursor-grab text-[var(--foreground)] opacity-30 active:cursor-grabbing"
+                            aria-hidden="true"
+                          />
                           <button 
                             onClick={(e) => { e.stopPropagation(); toggleTaskComplete(task.id); }}
                             className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
@@ -774,6 +994,19 @@ export default function Pomodoro() {
                         </div>
 
                         <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); toggleTaskLink(task.id); }}
+                            disabled={isActive}
+                            aria-label={activeTaskIds.includes(task.id) ? 'Unlink task from session' : 'Link task to session'}
+                            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-tight transition ${
+                              activeTaskIds.includes(task.id)
+                                ? 'bg-[var(--accent)] text-white'
+                                : 'bg-[var(--surface)] text-[var(--foreground)] opacity-60 hover:opacity-100'
+                            } ${isActive ? 'cursor-not-allowed opacity-30' : ''}`}
+                          >
+                            <Link2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">{activeTaskIds.includes(task.id) ? 'Linked' : 'Link'}</span>
+                          </button>
                           <span className="text-sm font-bold text-[var(--foreground)] opacity-70 font-mono">
                             {task.actPomos}/{task.estPomos}
                           </span>
@@ -784,7 +1017,7 @@ export default function Pomodoro() {
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={(e) => { e.stopPropagation(); setTasks(tasks.filter(t => t.id !== task.id)); }}
+                            onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
                             className="p-1.5 hover:bg-red-50 dark:hover:bg-red-500/10 text-red-400 rounded-lg transition-all"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -793,15 +1026,16 @@ export default function Pomodoro() {
                       </div>
                     </>
                   )}
-                </motion.div>
+                </Reorder.Item>
               ))}
             </AnimatePresence>
+          </Reorder.Group>
 
             <div className="flex gap-3">
               {!isAdding ? (
                 <>
                   <button
-                    onClick={() => setIsAdding(true)}
+                    onClick={openAddTask}
                     className="flex-1 py-5 rounded-3xl border-2 border-solid border-indigo-500 dark:border-zinc-700 flex items-center justify-center gap-2 font-bold text-indigo-600 dark:text-zinc-300 hover:text-indigo-700 dark:hover:text-zinc-200 hover:bg-[var(--surface-secondary)]/50 transition-all"
                   >
                     <Plus className="w-5 h-5" /> Add Task
@@ -912,14 +1146,16 @@ export default function Pomodoro() {
                 </div>
 
                 <div className="flex items-center gap-4 mb-6">
-                  <span className="font-bold text-xs uppercase tracking-widest text-[var(--foreground)] opacity-70">Est. Pomos</span>
-                  <input
-                    type="number"
-                    min="1"
-                    value={estPomos}
-                    onChange={(e) => setEstPomos(parseInt(e.target.value))}
-                    className="w-20 p-2.5 bg-[var(--surface-secondary)] rounded-xl font-bold text-center text-[var(--foreground)]"
-                  />
+                  <label className="flex items-center gap-2">
+                    <span className="font-bold text-xs uppercase tracking-widest text-[var(--foreground)] opacity-70">Est. Pomos</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={estPomos}
+                      onChange={(e) => setEstPomos(parseInt(e.target.value))}
+                      className="w-20 p-2.5 bg-[var(--surface-secondary)] rounded-xl font-bold text-center text-[var(--foreground)]"
+                    />
+                  </label>
                 </div>
                 <div className="flex justify-end gap-3">
                   <button
@@ -939,7 +1175,6 @@ export default function Pomodoro() {
               </motion.form>
             )}
             </div>
-          </div>
         </section>
       </>
     ) : (
@@ -951,7 +1186,7 @@ export default function Pomodoro() {
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-black text-[var(--foreground)] uppercase tracking-tighter italic">Weekly Planner</h2>
           <button 
-            onClick={() => { setIsAdding(!isAdding); }}
+            onClick={() => { if (isAdding) { setIsAdding(false); } else { openAddTask(); } }}
             className="flex items-center gap-2 px-6 py-2.5 bg-[var(--accent)] text-white rounded-xl font-black text-sm uppercase tracking-widest shadow-lg shadow-[var(--accent)]/20"
           >
             {isAdding ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -1043,7 +1278,10 @@ export default function Pomodoro() {
                 {items.map(task => (
                   <motion.div
                     key={task.id}
-                    onClick={() => { setActiveSection('focus'); handleTaskSelect(task.id); }}
+                    onClick={() => {
+                      setActiveSection('focus');
+                      if (!activeTaskIds.includes(task.id)) toggleTaskLink(task.id);
+                    }}
                     className="task-item p-5 rounded-3xl bg-[var(--surface-secondary)] border border-[var(--border)] flex items-center justify-between group cursor-pointer"
                   >
                     <div className="flex items-center gap-4">
@@ -1152,9 +1390,22 @@ export default function Pomodoro() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsHistoryOpen(false)} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative w-full max-w-lg bg-[var(--surface)] rounded-[2rem] p-8 shadow-2xl border border-[var(--border)] max-h-[80vh] overflow-y-auto">
-              <div className="flex justify-between items-center mb-10 sticky top-0 bg-[var(--surface)] py-2 z-10">
+              <div className="flex justify-between items-center mb-6 sticky top-0 bg-[var(--surface)] py-2 z-10">
                 <h3 className="text-lg font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">Insights</h3>
                 <button onClick={() => setIsHistoryOpen(false)}><X className="w-5 h-5" /></button>
+              </div>
+
+              <div className="flex gap-2 mb-8">
+                <button
+                  onClick={exportBackup}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border)] text-xs font-bold uppercase tracking-widest text-[var(--foreground)] hover:bg-[var(--border)] transition"
+                >
+                  <Download className="w-4 h-4" /> Export
+                </button>
+                <label className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border)] text-xs font-bold uppercase tracking-widest text-[var(--foreground)] hover:bg-[var(--border)] transition cursor-pointer">
+                  <Upload className="w-4 h-4" /> Import
+                  <input type="file" accept="application/json,.json" onChange={importBackup} className="hidden" />
+                </label>
               </div>
 
               {/* Weekly/Monthly Summary */}
@@ -1258,6 +1509,27 @@ export default function Pomodoro() {
                           <div className="text-xs text-[var(--foreground)] opacity-50 italic">No tasks completed on this day</div>
                         )}
                       </div>
+
+                      {day.sessions && day.sessions.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">Sessions</p>
+                          {day.sessions.map(session => (
+                            <div key={session.id} className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3">
+                              <div className="flex justify-between text-xs font-bold text-[var(--foreground)]">
+                                <span>
+                                  {new Date(session.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {' to '}
+                                  {new Date(session.endedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                                <span className="opacity-60">{session.minutes} min</span>
+                              </div>
+                              <p className="text-[11px] text-[var(--foreground)] opacity-60 mt-1">
+                                {session.taskTitles.length > 0 ? session.taskTitles.join(' + ') : 'Unlinked focus'}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))
                 )}
