@@ -1,36 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
-
-type SessionRecord = {
-  minutes?: number;
-};
-
-type HistoryEntry = {
-  date: string;
-  pomosCount?: number;
-  completedTasks?: unknown[];
-  sessions?: SessionRecord[];
-};
-
-type Settings = {
-  focus: number;
-  short: number;
-  long: number;
-};
-
-type WorldData = {
-  history: HistoryEntry[];
-  settings: Settings;
-};
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { dayKey, focusMinutesFor, formatMinutes, loadFocusMinutes, loadHistory } from '@/lib/focusData';
 
 type WeekDay = {
   key: string;
   minutes: number;
 };
-
-const DEFAULT_SETTINGS: Settings = { focus: 25, short: 5, long: 15 };
 
 const PLANT_STAGES = [
   { name: 'Seedling', minMinutes: 0 },
@@ -43,70 +20,26 @@ const PLANT_STAGES = [
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-const loadWorldData = (): WorldData => {
-  if (typeof window === 'undefined') {
-    return { history: [], settings: DEFAULT_SETTINGS };
-  }
-
-  try {
-    const savedHistory = localStorage.getItem('optima-history');
-    const savedSettings = localStorage.getItem('optima-settings');
-    const parsedHistory = savedHistory ? JSON.parse(savedHistory) : [];
-    const parsedSettings = savedSettings ? JSON.parse(savedSettings) : null;
-    const focus = Number(parsedSettings?.focus);
-
-    return {
-      history: Array.isArray(parsedHistory) ? parsedHistory : [],
-      settings: {
-        ...DEFAULT_SETTINGS,
-        focus: Number.isFinite(focus) && focus > 0 ? focus : DEFAULT_SETTINGS.focus,
-      },
-    };
-  } catch (error) {
-    console.error('Failed to load the room data:', error);
-    return { history: [], settings: DEFAULT_SETTINGS };
-  }
-};
-
-const dayKey = (offset = 0) => {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-};
-
-const formatMinutes = (minutes: number) => {
-  const rounded = Math.max(0, Math.round(minutes));
-  const hours = Math.floor(rounded / 60);
-  const rest = rounded % 60;
-  if (hours === 0) return `${rest} min`;
-  return `${hours}h ${rest}m`;
-};
-
-const focusMinutesFor = (entry: HistoryEntry | undefined, fallbackMinutes: number) => {
-  if (!entry) return 0;
-  if (entry.sessions && entry.sessions.length > 0) {
-    return entry.sessions.reduce((total, session) => {
-      const minutes = Number(session.minutes);
-      return total + (Number.isFinite(minutes) && minutes > 0 ? minutes : fallbackMinutes);
-    }, 0);
-  }
-  return (entry.pomosCount ?? 0) * fallbackMinutes;
-};
-
-export default function World({ onStartFocus }: { onStartFocus: () => void }) {
+export default function World({
+  onStartFocus,
+  onOpenJournal,
+}: {
+  onStartFocus: () => void;
+  onOpenJournal: () => void;
+}) {
   // The World tab only mounts on the client, so reading saved data in the
   // initializer cannot cause a hydration mismatch.
-  const [data] = useState<WorldData>(loadWorldData);
+  const [data] = useState(() => ({ history: loadHistory(), focus: loadFocusMinutes() }));
 
-  const { history, settings } = data;
+  const { history, focus } = data;
   const todayKey = dayKey();
   const todayEntry = history.find((entry) => entry.date === todayKey);
-  const todayMinutes = focusMinutesFor(todayEntry, settings.focus);
+  const todayMinutes = focusMinutesFor(todayEntry, focus);
   const todaySessions = todayEntry?.sessions?.length ?? todayEntry?.pomosCount ?? 0;
   const todayTasks = todayEntry?.completedTasks?.length ?? 0;
 
   const lifetimeMinutes = history.reduce(
-    (total, entry) => total + focusMinutesFor(entry, settings.focus),
+    (total, entry) => total + focusMinutesFor(entry, focus),
     0,
   );
   const totalSessions = history.reduce(
@@ -121,7 +54,7 @@ export default function World({ onStartFocus }: { onStartFocus: () => void }) {
   const weekDays: WeekDay[] = Array.from({ length: 7 }, (_, index) => {
     const key = dayKey(index - 6);
     const entry = history.find((item) => item.date === key);
-    return { key, minutes: focusMinutesFor(entry, settings.focus) };
+    return { key, minutes: focusMinutesFor(entry, focus) };
   });
   const weekActiveDays = weekDays.filter((day) => day.minutes > 0).length;
   const weekMinutes = weekDays.reduce((total, day) => total + day.minutes, 0);
@@ -184,17 +117,26 @@ export default function World({ onStartFocus }: { onStartFocus: () => void }) {
           </div>
         </section>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <p className="text-xs text-[var(--foreground)] opacity-50">
             Your plant grows with every completed focus session.
           </p>
-          <button
-            onClick={onStartFocus}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:shadow-xl"
-          >
-            Start focusing
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              onClick={onOpenJournal}
+              className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)]"
+            >
+              <BookOpen className="h-4 w-4" />
+              Write today&apos;s entry
+            </button>
+            <button
+              onClick={onStartFocus}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:shadow-xl"
+            >
+              Start focusing
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

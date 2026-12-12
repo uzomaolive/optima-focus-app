@@ -80,6 +80,7 @@ const BACKUP_KEYS = [
   'optima-task-templates',
   'optima-project-goals',
   'optima-darkMode',
+  'optima-journal',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -427,6 +428,10 @@ export default function Pomodoro() {
         if (settings !== undefined && (typeof settings !== 'object' || settings === null)) {
           throw new Error('The settings data in this backup is invalid.');
         }
+        const journal = payload.data['optima-journal'];
+        if (journal !== undefined && !Array.isArray(journal)) {
+          throw new Error('The journal data in this backup is invalid.');
+        }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
 
@@ -690,6 +695,14 @@ export default function Pomodoro() {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatSessionTime = (iso?: string) => {
+    if (!iso) return '--:--';
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime())
+      ? '--:--'
+      : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
   const progress = 1 - (timeLeft / (settings[mode] * 60));
@@ -1544,18 +1557,18 @@ export default function Pomodoro() {
                       {day.sessions && day.sessions.length > 0 && (
                         <div className="mt-4 space-y-2">
                           <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">Sessions</p>
-                          {day.sessions.map(session => (
-                            <div key={session.id} className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3">
+                          {day.sessions.map((session, index) => (
+                            <div key={session.id ?? index} className="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3">
                               <div className="flex justify-between text-xs font-bold text-[var(--foreground)]">
                                 <span>
-                                  {new Date(session.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {formatSessionTime(session.startedAt)}
                                   {' to '}
-                                  {new Date(session.endedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                  {formatSessionTime(session.endedAt)}
                                 </span>
-                                <span className="opacity-60">{session.minutes} min</span>
+                                <span className="opacity-60">{session.minutes ?? 0} min</span>
                               </div>
                               <p className="text-[11px] text-[var(--foreground)] opacity-60 mt-1">
-                                {session.taskTitles.length > 0 ? session.taskTitles.join(' + ') : 'Unlinked focus'}
+                                {session.taskTitles && session.taskTitles.length > 0 ? session.taskTitles.join(' + ') : 'Unlinked focus'}
                               </p>
                             </div>
                           ))}

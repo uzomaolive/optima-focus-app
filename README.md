@@ -1,6 +1,6 @@
 # Optima Focus
 
-A Pomodoro timer and task planner. Timers, tasks, recurring schedules, task templates, project goals, and a calendar view, all in the browser.
+A Pomodoro timer, task planner, and daily journal with a little world that grows from your focus. All in the browser.
 
 Live site: [https://uzomaolive.github.io/optima-focus-app/](https://uzomaolive.github.io/optima-focus-app/)
 
@@ -26,6 +26,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - Task templates for repeatable work
 - Project goals with progress tracking
 - Calendar view for planning and reviewing sessions
+- Daily Journal with three reflection prompts, a free note, and mood
+- Daily thought and a stats snapshot for the selected day
+- Past journal entries you can reopen and edit
 - Session log in Insights with time, duration, and linked tasks
 - JSON export and import for backing up or moving your data
 - Dark mode
@@ -34,9 +37,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The World tab turns your focus history into a room. The plant grows through six stages based on lifetime focus minutes: Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree. Active days in the last week add flowers, and every 100 focus minutes adds a level. The room reads the same history as Insights, so there is no second copy of your data.
 
+## Daily Journal
+
+The Journal tab captures one entry per day. Each entry has three prompts, a free note, and a mood check. Changes save as you type. A daily thought rotates by date, and each entry shows that day's focus minutes, sessions, and completed tasks. Past entries are listed on the left on desktop and in a scrolling row on mobile. Journal data is stored under `optima-journal` and included in exports.
+
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, and history. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, and journal. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

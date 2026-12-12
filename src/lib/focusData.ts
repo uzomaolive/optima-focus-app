@@ -1,0 +1,84 @@
+export type SessionRecord = {
+  minutes?: number;
+};
+
+export type HistoryEntry = {
+  date: string;
+  pomosCount?: number;
+  completedTasks?: unknown[];
+  sessions?: SessionRecord[];
+};
+
+export const FALLBACK_FOCUS_MINUTES = 25;
+
+export const dayKey = (offset = 0) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+export const formatMinutes = (minutes: number) => {
+  const rounded = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  if (hours === 0) return `${rest} min`;
+  return `${hours}h ${rest}m`;
+};
+
+export const focusMinutesFor = (
+  entry: HistoryEntry | undefined,
+  fallbackMinutes = FALLBACK_FOCUS_MINUTES,
+) => {
+  if (!entry) return 0;
+  if (entry.sessions && entry.sessions.length > 0) {
+    return entry.sessions.reduce((total, session) => {
+      const minutes = Number(session.minutes);
+      return total + (Number.isFinite(minutes) && minutes > 0 ? minutes : fallbackMinutes);
+    }, 0);
+  }
+  return (entry.pomosCount ?? 0) * fallbackMinutes;
+};
+
+export const loadHistory = (): HistoryEntry[] => {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const saved = localStorage.getItem('optima-history');
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error('Failed to load history:', error);
+    return [];
+  }
+};
+
+export const loadFocusMinutes = (): number => {
+  if (typeof window === 'undefined') return FALLBACK_FOCUS_MINUTES;
+
+  try {
+    const saved = localStorage.getItem('optima-settings');
+    if (!saved) return FALLBACK_FOCUS_MINUTES;
+    const parsed = JSON.parse(saved);
+    const focus = Number(parsed?.focus);
+    return Number.isFinite(focus) && focus > 0
+      ? Math.min(180, Math.max(1, Math.round(focus)))
+      : FALLBACK_FOCUS_MINUTES;
+  } catch (error) {
+    console.error('Failed to load focus settings:', error);
+    return FALLBACK_FOCUS_MINUTES;
+  }
+};
+
+export const getDayStats = (
+  history: HistoryEntry[],
+  date: string,
+  fallbackMinutes = FALLBACK_FOCUS_MINUTES,
+) => {
+  const entry = history.find((item) => item.date === date);
+  return {
+    entry,
+    minutes: focusMinutesFor(entry, fallbackMinutes),
+    sessions: entry?.sessions?.length ?? entry?.pomosCount ?? 0,
+    tasks: entry?.completedTasks?.length ?? 0,
+  };
+};
