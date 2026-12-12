@@ -1,19 +1,30 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Palette, Sparkles } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
+import DecorPanel from '@/components/DecorPanel';
 import CompanionAvatar from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import { loadInterruptions } from '@/lib/interruptions';
 import { loadTimerState } from '@/lib/timerState';
 import type { SharedTimerState } from '@/lib/timerState';
 import {
+  DECOR_ITEMS,
+  getDecorStats,
+  loadDecor,
+  normalizeDecor,
+  resolveSeason,
+  saveDecor,
+} from '@/lib/decor';
+import type { DecorSettings, Season } from '@/lib/decor';
+import {
   dayKey,
   focusMinutesFor,
   formatMinutes,
   loadFocusMinutes,
   loadHistory,
+  loadJournalCount,
   loadTasks,
 } from '@/lib/focusData';
 
@@ -47,9 +58,12 @@ export default function World({
     focus: loadFocusMinutes(),
     tasks: loadTasks(),
     interruptions: loadInterruptions(),
+    journalCount: loadJournalCount(),
   }));
 
-  const { history, focus, tasks, interruptions } = data;
+  const { history, focus, tasks, interruptions, journalCount } = data;
+  const [decor, setDecor] = useState<DecorSettings>(() => loadDecor());
+  const [decorOpen, setDecorOpen] = useState(false);
   const [timerState, setTimerState] = useState<SharedTimerState>(() => loadTimerState());
 
   useEffect(() => {
@@ -69,6 +83,14 @@ export default function World({
         ? 'studying'
         : 'break'
       : 'idle';
+
+  const decorStats = getDecorStats(history, focus, journalCount);
+  const activeDecor = normalizeDecor(decor, decorStats);
+
+  const handleDecorChange = (next: DecorSettings) => {
+    setDecor(next);
+    saveDecor(next);
+  };
   const todayKey = dayKey();
   const todayEntry = history.find((entry) => entry.date === todayKey);
   const todayMinutes = focusMinutesFor(todayEntry, focus);
@@ -128,7 +150,12 @@ export default function World({
         </header>
 
         <section className="overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-          <RoomScene stage={stageIndex} flowers={flowers} companionState={companionState} />
+          <RoomScene
+            stage={stageIndex}
+            flowers={flowers}
+            companionState={companionState}
+            decor={activeDecor}
+          />
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] px-5 py-4 sm:px-8">
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 text-[var(--accent)]" />
@@ -151,6 +178,14 @@ export default function World({
                 />
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setDecorOpen(true)}
+              className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--border)]"
+            >
+              <Palette className="h-4 w-4 text-[var(--accent)]" />
+              Decorate
+            </button>
           </div>
         </section>
 
@@ -207,6 +242,15 @@ export default function World({
           focus={focus}
           interruptions={interruptions}
         />
+
+        {decorOpen && (
+          <DecorPanel
+            decor={activeDecor}
+            stats={decorStats}
+            onChange={handleDecorChange}
+            onClose={() => setDecorOpen(false)}
+          />
+        )}
 
       </div>
     </main>
@@ -269,24 +313,36 @@ function RoomScene({
   stage,
   flowers,
   companionState,
+  decor,
 }: {
   stage: number;
   flowers: number;
   companionState: CompanionState;
+  decor: DecorSettings;
 }) {
   const hour = new Date().getHours();
   const isNight = hour < 6 || hour >= 20;
   const isSunset = hour >= 17 && hour < 20;
-  const skyTop = isNight ? '#0f172a' : isSunset ? '#f59e0b' : '#bae6fd';
-  const skyBottom = isNight ? '#1e293b' : isSunset ? '#fda4af' : '#e0f2fe';
+  const season = resolveSeason(decor.season);
+  const seasonSky: Record<Exclude<Season, 'auto'>, { top: string; bottom: string }> = {
+    spring: { top: '#c7e9ff', bottom: '#fde7f3' },
+    summer: { top: '#7dd3fc', bottom: '#e0f2fe' },
+    autumn: { top: '#fdba74', bottom: '#fde68a' },
+    winter: { top: '#dbeafe', bottom: '#f8fafc' },
+  };
+  const skyTop = isNight ? '#0f172a' : isSunset ? '#f59e0b' : seasonSky[season].top;
+  const skyBottom = isNight ? '#1e293b' : isSunset ? '#fda4af' : seasonSky[season].bottom;
   const stageName = PLANT_STAGES[stage]?.name ?? 'Seedling';
+  const wallClass = DECOR_ITEMS.find((item) => item.slot === 'wall' && item.id === decor.wall)?.className ?? '';
+  const rugClass = DECOR_ITEMS.find((item) => item.slot === 'rug' && item.id === decor.rug)?.className ?? '';
+  const lampClass = DECOR_ITEMS.find((item) => item.slot === 'lamp' && item.id === decor.lamp)?.className ?? '';
 
   return (
     <svg
       viewBox="0 0 800 480"
       role="img"
       aria-label={`A cozy room with a ${stageName} plant and Momo at the desk`}
-      className="h-auto w-full"
+      className={`h-auto w-full ${wallClass} ${rugClass} ${lampClass}`}
     >
       <defs>
         <linearGradient id="room-sky" x1="0" y1="0" x2="0" y2="1">
@@ -335,16 +391,99 @@ function RoomScene({
         />
         <rect x="188" y="80" width="4" height="150" fill="var(--room-wood)" />
         <rect x="100" y="152" width="180" height="4" fill="var(--room-wood)" />
+
+        {season === 'spring' && (
+          <g fill="#f9a8d4">
+            <circle cx="126" cy="190" r="3" />
+            <circle cx="158" cy="112" r="2.5" />
+            <circle cx="214" cy="196" r="3" />
+            <circle cx="252" cy="136" r="2.5" />
+            <circle cx="176" cy="176" r="2" />
+          </g>
+        )}
+        {season === 'summer' && (
+          <g stroke="#334155" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.65">
+            <path d="M210 118 q4 -4 8 0 q4 -4 8 0" />
+            <path d="M236 148 q3 -3 6 0 q3 -3 6 0" />
+          </g>
+        )}
+        {season === 'autumn' && (
+          <g>
+            <ellipse cx="128" cy="190" rx="6" ry="3" fill="#f59e0b" transform="rotate(28 128 190)" />
+            <ellipse cx="162" cy="116" rx="5" ry="2.5" fill="#fb923c" transform="rotate(-24 162 116)" />
+            <ellipse cx="214" cy="198" rx="6" ry="3" fill="#ea580c" transform="rotate(16 214 198)" />
+            <ellipse cx="252" cy="140" rx="5" ry="2.5" fill="#f59e0b" transform="rotate(-30 252 140)" />
+          </g>
+        )}
+        {season === 'winter' && (
+          <g fill="#ffffff" opacity="0.9">
+            <circle cx="126" cy="188" r="2.2" />
+            <circle cx="156" cy="112" r="1.8" />
+            <circle cx="206" cy="196" r="2.2" />
+            <circle cx="248" cy="134" r="1.8" />
+            <circle cx="180" cy="172" r="1.5" />
+          </g>
+        )}
       </g>
 
       <g>
         <rect x="560" y="120" width="160" height="8" rx="4" fill="var(--room-wood)" />
-        <rect x="575" y="88" width="14" height="32" rx="2" fill="#ef4444" />
-        <rect x="593" y="94" width="12" height="26" rx="2" fill="#3b82f6" />
-        <rect x="609" y="84" width="16" height="36" rx="2" fill="#10b981" />
-        <rect x="629" y="92" width="12" height="28" rx="2" fill="#f59e0b" />
-        <circle cx="680" cy="108" r="10" fill="var(--room-leaf)" opacity="0.8" />
-        <rect x="677" y="116" width="6" height="4" fill="var(--room-wood-dark)" />
+
+        {decor.shelf === 'books' && (
+          <>
+            <rect x="575" y="88" width="14" height="32" rx="2" fill="#ef4444" />
+            <rect x="593" y="94" width="12" height="26" rx="2" fill="#3b82f6" />
+            <rect x="609" y="84" width="16" height="36" rx="2" fill="#10b981" />
+            <rect x="629" y="92" width="12" height="28" rx="2" fill="#f59e0b" />
+            <circle cx="680" cy="108" r="10" fill="var(--room-leaf)" opacity="0.8" />
+            <rect x="677" y="116" width="6" height="4" fill="var(--room-wood-dark)" />
+          </>
+        )}
+
+        {decor.shelf === 'plant' && (
+          <>
+            {[570, 606, 642].map((x, index) => (
+              <g key={x}>
+                <path d={`M${x} 120 H${x + 20} L${x + 17} 104 H${x + 3} Z`} fill="var(--room-pot)" />
+                <ellipse
+                  cx={x + 10}
+                  cy={98}
+                  rx="7"
+                  ry="4"
+                  fill="var(--room-leaf)"
+                  transform={`rotate(${index % 2 === 0 ? 24 : -24} ${x + 10} 98)`}
+                />
+                <ellipse cx={x + 10} cy={91} rx="4" ry="3" fill="var(--room-leaf-dark)" />
+              </g>
+            ))}
+          </>
+        )}
+
+        {decor.shelf === 'trophy' && (
+          <>
+            <rect x="575" y="96" width="12" height="24" rx="2" fill="#3b82f6" />
+            <rect x="592" y="90" width="14" height="30" rx="2" fill="#ef4444" />
+            <path d="M630 90 H660 V102 Q660 116 645 116 Q630 116 630 102 Z" fill="#fbbf24" />
+            <path d="M660 94 H668 Q668 106 658 108" stroke="#fbbf24" strokeWidth="4" fill="none" />
+            <rect x="640" y="116" width="10" height="4" rx="1" fill="#f59e0b" />
+          </>
+        )}
+
+        {decor.shelf === 'postcards' && (
+          <>
+            {[
+              { x: 570, color: '#38bdf8' },
+              { x: 606, color: '#f9a8d4' },
+              { x: 642, color: '#fbbf24' },
+            ].map((card) => (
+              <g key={card.x}>
+                <rect x={card.x} y="86" width="26" height="34" rx="2" fill="#f8fafc" stroke="#cbd5e1" />
+                <rect x={card.x} y="86" width="26" height="8" rx="1" fill={card.color} />
+                <path d={`M${card.x + 4} 108 H${card.x + 22}`} stroke="#e2e8f0" strokeWidth="2" />
+              </g>
+            ))}
+          </>
+        )}
       </g>
 
       <ellipse cx="400" cy="430" rx="240" ry="32" fill="var(--room-rug)" opacity="0.9" />
@@ -360,6 +499,13 @@ function RoomScene({
         <rect x="470" y="330" width="250" height="12" rx="6" fill="url(#room-wood)" />
         <rect x="490" y="342" width="10" height="86" rx="4" fill="var(--room-wood-dark)" />
         <rect x="690" y="342" width="10" height="86" rx="4" fill="var(--room-wood-dark)" />
+
+        <g>
+          <ellipse cx="692" cy="300" rx="36" ry="24" fill="var(--room-lamp-glow)" opacity="0.18" />
+          <rect x="680" y="322" width="24" height="5" rx="2.5" fill="var(--room-lamp)" />
+          <rect x="690" y="296" width="4" height="28" fill="var(--room-lamp)" />
+          <path d="M676 296 H708 L700 276 H684 Z" fill="var(--room-lamp)" />
+        </g>
 
         <rect x="600" y="318" width="46" height="12" rx="3" fill="#fca5a5" />
         <rect x="604" y="310" width="38" height="8" rx="2" fill="#fecaca" />

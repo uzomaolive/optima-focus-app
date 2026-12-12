@@ -96,6 +96,19 @@ export const loadTasks = (): TaskRecord[] => {
   }
 };
 
+export const loadJournalCount = (): number => {
+  if (typeof window === 'undefined') return 0;
+
+  try {
+    const saved = localStorage.getItem('optima-journal');
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch (error) {
+    console.error('Failed to count journal entries:', error);
+    return 0;
+  }
+};
+
 export const notifyTasksChanged = () => {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event('optima:tasks-changed'));

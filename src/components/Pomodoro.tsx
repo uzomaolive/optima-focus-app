@@ -95,6 +95,7 @@ const BACKUP_KEYS = [
   'optima-journal',
   'optima-interruptions',
   'optima-sound',
+  'optima-decor',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -489,6 +490,10 @@ export default function Pomodoro() {
         const sound = payload.data['optima-sound'];
         if (sound !== undefined && (typeof sound !== 'object' || sound === null)) {
           throw new Error('The sound data in this backup is invalid.');
+        }
+        const decor = payload.data['optima-decor'];
+        if (decor !== undefined && (typeof decor !== 'object' || decor === null)) {
+          throw new Error('The room decor data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;

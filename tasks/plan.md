@@ -1,44 +1,44 @@
-# Implementation Plan: Sound Studio
+# Implementation Plan: Room Decor and Seasons
 
 ## Overview
 
-Add a globally available ambient sound mixer with four locally synthesized channels, presets, persistence, and backup support. The audio engine lives in the app header so it survives view changes.
+Add decoration slots, unlock rules, a season-aware window, and a decor panel. The room stays the same scene, with theme classes and conditional shelf objects. Everything derives from existing progress.
 
 ## Architecture Decisions
 
-- Use the Web Audio API only. No audio files or new dependencies.
-- Mount the Sound Studio in the page shell, not inside a view, so sound continues across World, Pomodoro, Calendar, and Journal.
-- Persist only the mix. Never persist `enabled`, so a reload cannot autoplay.
-- Create the AudioContext on the first user gesture.
-- Use filtered noise plus slow modulation for wind and waves. Use brown noise plus crackle bursts for fire.
-- Clamp all volumes and keep the master gain gentle.
-- Include the settings key in backups.
+- Store only the selected item ids and season under `optima-decor`.
+- Derive unlocks from level, active days, and journal count. No separate ownership data.
+- Use CSS variables scoped to the room SVG for walls, rugs, and lamps. Light and dark values live in CSS.
+- Render shelf objects conditionally in the room SVG.
+- Use the real month for auto seasons and a manual override.
+- Normalize saved choices against unlocks on render.
 
 ## Task List
 
-### Phase 1: Settings and engine
+### Phase 1: Data and room visuals
 
-- [x] Task 1: Add sound types, defaults, presets, load and save helpers.
-- [x] Task 2: Build the audio engine with rain, wind, fireplace, and waves.
-- [x] Task 3: Build the Sound Studio panel with presets, master, and channels.
+- [x] Task 1: Add decor types, items, unlock rules, season helpers, and storage.
+- [x] Task 2: Add wall, rug, and lamp theme classes and room rendering.
+- [x] Task 3: Add shelf variants and seasonal window details.
 
-### Checkpoint: Sound
+### Checkpoint: Room
 
 - [x] Build passes
-- [x] Presets start audio
-- [x] Stop suspends audio
-- [x] Settings persist
+- [x] Each slot changes the room
+- [x] Season changes the window
 
-### Phase 2: Integration and polish
+### Phase 2: Panel and integration
 
-- [x] Task 4: Add the sound button to the app header.
-- [x] Task 5: Include `optima-sound` in backup and restore.
-- [x] Task 6: Update README and run the full verification pass.
+- [x] Task 4: Build the decor panel with tabs, lock states, and equip actions.
+- [x] Task 5: Add the Decorate action to the World and wire persistence.
+- [x] Task 6: Include `optima-decor` in backups.
+- [x] Task 7: Update README and run the full verification pass.
 
 ### Checkpoint: Complete
 
 - [x] Mobile and desktop have no overflow
-- [x] Reload does not autoplay
+- [x] Locked items cannot be equipped
+- [x] Reload preserves decor
 - [x] Hydration errors stay at zero
 - [x] Lint does not increase
 - [x] Ready for review
@@ -47,11 +47,11 @@ Add a globally available ambient sound mixer with four locally synthesized chann
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Autoplay blocked | Medium | Create the context only after a click or slider gesture |
-| Synthesized fire sounds harsh | Medium | Brown noise, gentle filter, short low-gain crackles |
-| Audio keeps running unnoticed | Medium | Active header state and a clear Stop button |
-| Too many nodes | Low | One looping source per channel and short-lived crackle nodes |
-| Mix lost on reload | Low | Persist and validate every value |
+| Theme colors clash in dark mode | Medium | Define separate light and dark values per theme |
+| Decor overwhelms the room | Medium | One item per slot, same scene layout |
+| Unlock state drifts | Low | Derive unlocks, never persist ownership |
+| Locked selection after data loss | Low | Normalize to the free item per slot |
+| Seasonal particles clutter the window | Low | Three or four small shapes per season |
 
 ## Open Questions
 
