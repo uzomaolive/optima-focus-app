@@ -90,8 +90,10 @@ export default function Home() {
         </div>
       </div>
 
+      <div className={activeView === 'pomodoro' ? 'block' : 'hidden'}>
+        <Pomodoro />
+      </div>
       {activeView === 'world' && <World onStartFocus={() => setActiveView('pomodoro')} />}
-      {activeView === 'pomodoro' && <Pomodoro />}
       {activeView === 'calendar' && <Calendar />}
     </main>
   );
