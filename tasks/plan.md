@@ -1,57 +1,52 @@
-# Implementation Plan: Room Decor and Seasons
+# Implementation Plan: Journey and Destinations
 
 ## Overview
 
-Add decoration slots, unlock rules, a season-aware window, and a decor panel. The room stays the same scene, with theme classes and conditional shelf objects. Everything derives from existing progress.
+Add a derived Journey layer to the World: chapters, 16 room goals, 4 Legacy goals, and 8 destination postcards. Show the next three goals at all times. Keep everything derived, with no reset and no new storage key.
 
 ## Architecture Decisions
 
-- Store only the selected item ids and season under `optima-decor`.
-- Derive unlocks from level, active days, and journal count. No separate ownership data.
-- Use CSS variables scoped to the room SVG for walls, rugs, and lamps. Light and dark values live in CSS.
-- Render shelf objects conditionally in the room SVG.
-- Use the real month for auto seasons and a manual override.
-- Normalize saved choices against unlocks on render.
+- Goals and destinations are defined in `src/lib/journey.ts`.
+- Progress is derived from existing history, level, active days, and journal entries.
+- The Journey card sits in the World; the full Journey panel is a dialog with Goals, Destinations, and Chapters tabs.
+- Destination art is inline SVG with a small palette per place.
+- Decor and Journey active days count lifetime days, so unlocks are permanent.
+- No new storage key; no backup changes.
 
 ## Task List
 
-### Phase 1: Data and room visuals
+### Phase 1: Data and goals
 
-- [x] Task 1: Add decor types, items, unlock rules, season helpers, and storage.
-- [x] Task 2: Add wall, rug, and lamp theme classes and room rendering.
-- [x] Task 3: Add shelf variants and seasonal window details.
+- [x] Task 1: Add chapters, goals, destinations, and progress helpers.
+- [x] Task 2: Add the Journey card with chapter, next stop, and three goals.
 
-### Checkpoint: Room
+### Checkpoint: Card
 
 - [x] Build passes
-- [x] Each slot changes the room
-- [x] Season changes the window
+- [x] Card values match seeded history
 
-### Phase 2: Panel and integration
+### Phase 2: Panel and destinations
 
-- [x] Task 4: Build the decor panel with tabs, lock states, and equip actions.
-- [x] Task 5: Add the Decorate action to the World and wire persistence.
-- [x] Task 6: Include `optima-decor` in backups.
-- [x] Task 7: Update README and run the full verification pass.
+- [x] Task 3: Build the Journey panel with Goals, Destinations, and Chapters tabs.
+- [x] Task 4: Add postcard art, taglines, facts, and lock states.
+- [x] Task 5: Wire the World and update lifetime active days.
 
 ### Checkpoint: Complete
 
 - [x] Mobile and desktop have no overflow
-- [x] Locked items cannot be equipped
-- [x] Reload preserves decor
+- [x] Crossing 25 hours unlocks Paris and chapter 2
+- [x] Legacy goals remain visible
 - [x] Hydration errors stay at zero
-- [x] Lint does not increase
-- [x] Ready for review
+- [x] Lint stays at 8 problems
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Theme colors clash in dark mode | Medium | Define separate light and dark values per theme |
-| Decor overwhelms the room | Medium | One item per slot, same scene layout |
-| Unlock state drifts | Low | Derive unlocks, never persist ownership |
-| Locked selection after data loss | Low | Normalize to the free item per slot |
-| Seasonal particles clutter the window | Low | Three or four small shapes per season |
+| Goal list feels overwhelming | Medium | Card shows three; full list lives in the panel |
+| Destinations feel like decoration only | Medium | Each unlocks facts and a visible postcard |
+| Progress resets | High | Count lifetime minutes and active days |
+| Panel too long on mobile | Medium | Tabs and a scrollable dialog |
 
 ## Open Questions
 

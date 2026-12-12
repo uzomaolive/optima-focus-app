@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Palette, Sparkles } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
 import DecorPanel from '@/components/DecorPanel';
+import { JourneyCard, JourneyPanel } from '@/components/Journey';
 import CompanionAvatar from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import { loadInterruptions } from '@/lib/interruptions';
@@ -64,6 +65,7 @@ export default function World({
   const { history, focus, tasks, interruptions, journalCount } = data;
   const [decor, setDecor] = useState<DecorSettings>(() => loadDecor());
   const [decorOpen, setDecorOpen] = useState(false);
+  const [journeyOpen, setJourneyOpen] = useState(false);
   const [timerState, setTimerState] = useState<SharedTimerState>(() => loadTimerState());
 
   useEffect(() => {
@@ -120,6 +122,12 @@ export default function World({
 
   const level = Math.floor(lifetimeMinutes / 100) + 1;
   const xpInLevel = Math.round(lifetimeMinutes % 100);
+  const journeyStats = {
+    minutes: lifetimeMinutes,
+    level,
+    activeDays: decorStats.activeDays,
+    journalEntries: journalCount,
+  };
 
   let stageIndex = 0;
   PLANT_STAGES.forEach((stage, index) => {
@@ -236,6 +244,8 @@ export default function World({
           />
         </section>
 
+        <JourneyCard stats={journeyStats} onOpen={() => setJourneyOpen(true)} />
+
         <Dashboard
           history={history}
           tasks={tasks}
@@ -250,6 +260,10 @@ export default function World({
             onChange={handleDecorChange}
             onClose={() => setDecorOpen(false)}
           />
+        )}
+
+        {journeyOpen && (
+          <JourneyPanel stats={journeyStats} onClose={() => setJourneyOpen(false)} />
         )}
 
       </div>

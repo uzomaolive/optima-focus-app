@@ -1,121 +1,125 @@
-# Task List: Sound Studio
+# Task List: Journey and Destinations
 
-## Task 1: Settings and presets
+## Task 1: Journey data
 
-**Description:** Add sound types, defaults, presets, and safe load and save helpers.
+**Description:** Add chapters, 16 room goals, 4 Legacy goals, 8 destinations, and progress helpers.
 
 **Acceptance criteria:**
-- [x] Channels are rain, wind, fire, and waves
-- [x] All values clamp to 0 to 1
-- [x] Presets set the expected mix
-- [x] `enabled` is not persisted
+- [x] Goals cover plant stages, decor, active days, and journal entries
+- [x] Destinations unlock by lifetime hours
+- [x] Progress and completion are derived
+- [x] No new storage key
 
 **Verification:**
 - [x] Build passes
-- [x] Save and load a mix
+- [x] Seeded stats produce the expected next goals
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/lib/sound.ts`
+- `src/lib/journey.ts`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 2: Audio engine
+## Task 2: Journey card
 
-**Description:** Build the Web Audio graph for the four channels.
+**Description:** Add the World card with chapter, next destination, progress, and three goals.
 
 **Acceptance criteria:**
-- [x] Rain is filtered white noise
-- [x] Wind has slow modulation
-- [x] Fireplace has brown noise and crackles
-- [x] Waves swell slowly
-- [x] Stop suspends the context and clears timers
+- [x] Shows the current chapter
+- [x] Shows the next destination and remaining time
+- [x] Shows three incomplete goals with progress
+- [x] Opens the full panel
 
 **Verification:**
 - [x] Build passes
-- [x] Audio context reaches running after start
+- [x] Card values match seeded history
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/SoundStudio.tsx`
+- `src/components/Journey.tsx`
+- `src/components/World.tsx`
 
 **Estimated scope:** Medium
 
-## Task 3: Panel
+## Task 3: Journey panel
 
-**Description:** Build the mixer panel with presets, master, channels, and stop.
+**Description:** Add Goals, Destinations, and Chapters tabs.
 
 **Acceptance criteria:**
-- [x] Preset chips work
-- [x] Channel sliders update and persist
-- [x] Master slider works
-- [x] Stop suspends
-- [x] Panel works on mobile and desktop
+- [x] Goals tab shows completed and incomplete goals
+- [x] Destinations tab shows all eight postcards
+- [x] Chapters tab shows six chapters
+- [x] Escape and close button work
 
 **Verification:**
 - [x] Build passes
-- [x] Mobile and desktop screenshots
+- [x] Mobile and desktop checks
 
 **Dependencies:** Task 2
 
 **Files likely touched:**
-- `src/components/SoundStudio.tsx`
+- `src/components/Journey.tsx`
 
 **Estimated scope:** Medium
 
-## Task 4: Header integration
+## Task 4: Postcard art and facts
 
-**Description:** Add the sound button to the global header.
+**Description:** Add simple SVG scenes, taglines, and three facts per destination.
 
 **Acceptance criteria:**
-- [x] Button appears in every view
-- [x] Active state shows while playing
-- [x] Accessible label
-- [x] Header still fits on mobile
+- [x] Eight distinct scenes
+- [x] Locked cards show remaining time
+- [x] Unlocked cards show facts
+- [x] Art renders on mobile and desktop
 
 **Verification:**
 - [x] Build passes
-- [x] 390 px check
+- [x] Screenshot check
 
 **Dependencies:** Task 3
 
 **Files likely touched:**
-- `src/app/page.tsx`
+- `src/components/Journey.tsx`
+- `src/lib/journey.ts`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 5: Backup support
+## Task 5: Lifetime active days and docs
 
-**Description:** Include the sound mix in export and import.
+**Description:** Count lifetime active days for decor and Journey unlocks, update README and spec.
 
 **Acceptance criteria:**
-- [x] Export includes `optima-sound`
-- [x] Import validates and restores it
-- [x] Invalid data changes nothing
+- [x] Lamp unlocks do not expire
+- [x] Journey active-day goals keep progress
+- [x] README describes the Journey
+- [x] Spec is updated
 
 **Verification:**
 - [x] Build passes
-- [x] Export and import round trip
+- [x] Full browser pass
 
-**Dependencies:** Task 1
+**Dependencies:** Tasks 1-4
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
+- `src/lib/decor.ts`
+- `README.md`
+- `SPEC-room-decor.md`
 
 **Estimated scope:** Small
 
-## Task 6: Docs and verification
+## Task 6: Verification
 
-**Description:** Update README and run the full verification pass.
+**Description:** Verify card, panel, unlock progression, and responsive layout.
 
 **Acceptance criteria:**
-- [x] README lists the Sound Studio
-- [x] README explains no audio files
-- [x] Build passes with the Pages base path
-- [x] Hydration errors are zero
-- [x] Lint does not increase
+- [x] 4h 10m shows Chapter 1, Paris 20h 50m away, and three goals
+- [x] 30h 50m shows Chapter 2, Paris unlocked, Tokyo 19h 10m away
+- [x] Eight destination cards render
+- [x] No overflow
+- [x] Hydration errors 0
+- [x] Lint stays at 8 problems
 
 **Verification:**
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
