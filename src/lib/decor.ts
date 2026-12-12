@@ -1,4 +1,4 @@
-import { dayKey, focusMinutesFor } from '@/lib/focusData';
+import { focusMinutesFor } from '@/lib/focusData';
 import type { HistoryEntry } from '@/lib/focusData';
 
 export type DecorSlot = 'wall' | 'rug' | 'lamp' | 'shelf';
@@ -254,13 +254,11 @@ export const getDecorStats = (
     (total, entry) => total + focusMinutesFor(entry, focusMinutes),
     0,
   );
-  const byDate = new Map(history.map((entry) => [entry.date, entry]));
-  let activeDays = 0;
-
-  for (let offset = 0; offset < 365; offset += 1) {
-    const entry = byDate.get(dayKey(-offset));
-    if (focusMinutesFor(entry, focusMinutes) > 0) activeDays += 1;
-  }
+  const activeDays = new Set(
+    history
+      .filter((entry) => focusMinutesFor(entry, focusMinutes) > 0)
+      .map((entry) => entry.date),
+  ).size;
 
   return {
     level: Math.floor(lifetimeMinutes / 100) + 1,

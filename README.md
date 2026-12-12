@@ -17,6 +17,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - Your Little World: a room with a plant that grows from your focus minutes
 - Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
+- Journey with chapters, goals, and eight destination postcards
 - Virtual Study Companion: Momo studies with you and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
@@ -52,7 +53,17 @@ Momo lives in the room and in the timer. When no session is running, Momo waits.
 
 The Decorate button in the room opens a panel with four slots: wall, rug, lamp, and shelf. Each slot has one free item and three unlockable ones. Walls and rugs unlock with focus levels, lamps with active days, and shelf objects with journal entries. Nothing is for sale and there are no random drops.
 
-The window follows the real season by default: spring petals, summer birds, autumn leaves, or winter snow. You can also choose a season yourself. Choices are saved under `optima-decor`, included in backups, and the room falls back to the free item if a saved item is no longer unlocked.
+The window follows the real season by default: spring petals, summer birds, autumn leaves, or winter snow. You can also choose a season yourself. Choices are saved under `optima-decor`, included in backups, and the room falls back to the free item if a saved item is no longer unlocked. Lamp unlocks count lifetime active days, so they do not expire.
+
+## Journey and Destinations
+
+The World shows a Journey card with the current chapter, the next stop, and three goals in progress. The full Journey panel has three tabs:
+
+- **Goals:** room goals for plant stages, decor, journal entries, and active days, plus long-term Legacy goals.
+- **Destinations:** eight postcards unlocked by lifetime focus hours: Paris at 25h, Tokyo at 50h, Iceland at 75h, Switzerland at 100h, Kyoto at 150h, Lisbon at 200h, New York at 300h, and Alexandria at 500h.
+- **Chapters:** six chapters from The Room through Legacy.
+
+Goal progress is derived from existing stats, so nothing is stored twice and nothing resets. When the current room goals are done, the next destinations and Legacy goals are already waiting. The last chapter is open ended.
 
 The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
 

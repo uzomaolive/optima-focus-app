@@ -31,7 +31,7 @@ Out of scope:
 Stats come from existing data:
 
 - **Level:** one level per 100 lifetime focus minutes.
-- **Active days:** days with focus in the last year.
+- **Active days:** days with focus, counted across your lifetime.
 - **Journal entries:** number of saved journal entries.
 
 | Slot | Item | Unlock |
