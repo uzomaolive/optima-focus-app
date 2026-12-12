@@ -1,100 +1,118 @@
-# Task List: Virtual Study Companion
+# Task List: Sound Studio
 
-## Task 1: Shared timer state
+## Task 1: Settings and presets
 
-**Description:** Add an ephemeral timer state helper and publish from the Pomodoro.
+**Description:** Add sound types, defaults, presets, and safe load and save helpers.
 
 **Acceptance criteria:**
-- [x] State stores active and mode
-- [x] Pomodoro publishes on start, pause, mode change, and mount
-- [x] World can load and subscribe
-- [x] Key is not included in backups
+- [x] Channels are rain, wind, fire, and waves
+- [x] All values clamp to 0 to 1
+- [x] Presets set the expected mix
+- [x] `enabled` is not persisted
 
 **Verification:**
 - [x] Build passes
-- [x] Inspect `optima-timer-state` while starting and pausing
+- [x] Save and load a mix
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/lib/timerState.ts`
-- `src/components/Pomodoro.tsx`
+- `src/lib/sound.ts`
 
 **Estimated scope:** Small
 
-## Task 2: Avatar and timer strip
+## Task 2: Audio engine
 
-**Description:** Build Momo with idle, studying, break, and celebrating states and add the timer strip.
+**Description:** Build the Web Audio graph for the four channels.
 
 **Acceptance criteria:**
-- [x] Avatar renders at 48 px clearly
-- [x] State text matches the state
-- [x] Celebration shows for five seconds after a focus session
-- [x] Avatar has an accessible label
+- [x] Rain is filtered white noise
+- [x] Wind has slow modulation
+- [x] Fireplace has brown noise and crackles
+- [x] Waves swell slowly
+- [x] Stop suspends the context and clears timers
 
 **Verification:**
 - [x] Build passes
-- [x] Screenshot each state
+- [x] Audio context reaches running after start
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/Companion.tsx`
-- `src/components/Pomodoro.tsx`
+- `src/components/SoundStudio.tsx`
 
 **Estimated scope:** Medium
 
-## Task 3: Room companion
+## Task 3: Panel
 
-**Description:** Add seated Momo to the room and wire the World to the shared timer state.
-
-**Acceptance criteria:**
-- [x] Momo sits at the desk in the room
-- [x] State changes live when the timer changes
-- [x] Reload shows idle, never stale studying
-- [x] Room label mentions Momo
-
-**Verification:**
-- [x] Build passes
-- [x] Start and pause while switching views
-
-**Dependencies:** Task 1, Task 2
-
-**Files likely touched:**
-- `src/components/World.tsx`
-- `src/components/Companion.tsx`
-
-**Estimated scope:** Medium
-
-## Task 4: Motion and accessibility
-
-**Description:** Add the gentle bob, reduced motion handling, and labels.
+**Description:** Build the mixer panel with presets, master, channels, and stop.
 
 **Acceptance criteria:**
-- [x] Momo bobs slowly
-- [x] Reduced motion disables the bob
-- [x] Labels describe the state
-- [x] No overflow at 390 px
+- [x] Preset chips work
+- [x] Channel sliders update and persist
+- [x] Master slider works
+- [x] Stop suspends
+- [x] Panel works on mobile and desktop
 
 **Verification:**
 - [x] Build passes
 - [x] Mobile and desktop screenshots
 
-**Dependencies:** Task 2, Task 3
+**Dependencies:** Task 2
 
 **Files likely touched:**
-- `src/app/globals.css`
-- `src/components/Companion.tsx`
+- `src/components/SoundStudio.tsx`
+
+**Estimated scope:** Medium
+
+## Task 4: Header integration
+
+**Description:** Add the sound button to the global header.
+
+**Acceptance criteria:**
+- [x] Button appears in every view
+- [x] Active state shows while playing
+- [x] Accessible label
+- [x] Header still fits on mobile
+
+**Verification:**
+- [x] Build passes
+- [x] 390 px check
+
+**Dependencies:** Task 3
+
+**Files likely touched:**
+- `src/app/page.tsx`
 
 **Estimated scope:** Small
 
-## Task 5: Docs and verification
+## Task 5: Backup support
+
+**Description:** Include the sound mix in export and import.
+
+**Acceptance criteria:**
+- [x] Export includes `optima-sound`
+- [x] Import validates and restores it
+- [x] Invalid data changes nothing
+
+**Verification:**
+- [x] Build passes
+- [x] Export and import round trip
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/Pomodoro.tsx`
+
+**Estimated scope:** Small
+
+## Task 6: Docs and verification
 
 **Description:** Update README and run the full verification pass.
 
 **Acceptance criteria:**
-- [x] README lists the companion
-- [x] README explains the four states
+- [x] README lists the Sound Studio
+- [x] README explains no audio files
 - [x] Build passes with the Pages base path
 - [x] Hydration errors are zero
 - [x] Lint does not increase
@@ -103,7 +121,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-4
+**Dependencies:** Tasks 1-5
 
 **Files likely touched:**
 - `README.md`

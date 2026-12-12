@@ -1,41 +1,44 @@
-# Implementation Plan: Virtual Study Companion
+# Implementation Plan: Sound Studio
 
 ## Overview
 
-Add Momo, a small study companion, to the room and the timer view. Share the active timer mode through an ephemeral state so the room reacts live without lifting timer state into a global store.
+Add a globally available ambient sound mixer with four locally synthesized channels, presets, persistence, and backup support. The audio engine lives in the app header so it survives view changes.
 
 ## Architecture Decisions
 
-- Use a small `optima-timer-state` key plus a window event for live updates.
-- Keep the key out of backups. It describes the current moment, not history.
-- Build the avatar as inline SVG with state-specific eyes, arms, and props.
-- Use separate avatar and room variants so the timer view stays compact and the room character sits naturally at the desk.
-- Use one shared `CompanionState` type.
-- Keep the companion fixed as Momo for this slice. Customization comes later.
+- Use the Web Audio API only. No audio files or new dependencies.
+- Mount the Sound Studio in the page shell, not inside a view, so sound continues across World, Pomodoro, Calendar, and Journal.
+- Persist only the mix. Never persist `enabled`, so a reload cannot autoplay.
+- Create the AudioContext on the first user gesture.
+- Use filtered noise plus slow modulation for wind and waves. Use brown noise plus crackle bursts for fire.
+- Clamp all volumes and keep the master gain gentle.
+- Include the settings key in backups.
 
 ## Task List
 
-### Phase 1: Shared state and avatar
+### Phase 1: Settings and engine
 
-- [x] Task 1: Add the timer state helper and publish from the Pomodoro.
-- [x] Task 2: Build the companion avatar with four states and the timer strip.
+- [x] Task 1: Add sound types, defaults, presets, load and save helpers.
+- [x] Task 2: Build the audio engine with rain, wind, fireplace, and waves.
+- [x] Task 3: Build the Sound Studio panel with presets, master, and channels.
 
-### Checkpoint: Timer
+### Checkpoint: Sound
 
 - [x] Build passes
-- [x] Starting, pausing, and breaking change the companion state
-- [x] Celebration appears after a completed session
+- [x] Presets start audio
+- [x] Stop suspends audio
+- [x] Settings persist
 
-### Phase 2: Room and integration
+### Phase 2: Integration and polish
 
-- [x] Task 3: Add the seated room companion to the World and listen for timer state.
-- [x] Task 4: Add motion, reduced motion handling, and accessibility labels.
-- [x] Task 5: Update README and run the full verification pass.
+- [x] Task 4: Add the sound button to the app header.
+- [x] Task 5: Include `optima-sound` in backup and restore.
+- [x] Task 6: Update README and run the full verification pass.
 
 ### Checkpoint: Complete
 
 - [x] Mobile and desktop have no overflow
-- [x] Reload never shows a stale studying state
+- [x] Reload does not autoplay
 - [x] Hydration errors stay at zero
 - [x] Lint does not increase
 - [x] Ready for review
@@ -44,12 +47,12 @@ Add Momo, a small study companion, to the room and the timer view. Share the act
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Stale timer state after reload | Medium | Publish inactive state on mount and treat the key as ephemeral |
-| Avatar unreadable at small sizes | Medium | Large head, simple shapes, high contrast |
-| Room character overlaps desk items | Medium | Place behind the desk and redraw the desk top in front |
-| Celebration gets stuck | Low | Clear the timer and reset on the next start |
-| Motion feels busy | Low | Slow bob and reduced motion support |
+| Autoplay blocked | Medium | Create the context only after a click or slider gesture |
+| Synthesized fire sounds harsh | Medium | Brown noise, gentle filter, short low-gain crackles |
+| Audio keeps running unnoticed | Medium | Active header state and a clear Stop button |
+| Too many nodes | Low | One looping source per channel and short-lived crackle nodes |
+| Mix lost on reload | Low | Persist and validate every value |
 
 ## Open Questions
 
-None for this slice. Customization can follow after the core companion ships.
+None for this slice.

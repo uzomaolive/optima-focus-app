@@ -5,6 +5,7 @@ import Pomodoro from '@/components/Pomodoro';
 import Calendar from '@/components/Calendar';
 import World from '@/components/World';
 import Journal from '@/components/Journal';
+import SoundStudio from '@/components/SoundStudio';
 import { Clock, Calendar as CalendarIcon, Moon, Sun, Sprout, NotebookPen } from 'lucide-react';
 
 type View = 'world' | 'pomodoro' | 'calendar' | 'journal';
@@ -81,7 +82,10 @@ export default function Home() {
       <div className="border-b border-[var(--border)] bg-[var(--surface)] shadow-sm sticky top-0 z-10 transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">Optima Focus</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold text-[var(--foreground)] sm:text-3xl">Optima Focus</h1>
+              <SoundStudio />
+            </div>
             <div className="flex items-center gap-2 sm:hidden">{themeButton}</div>
             <div className="hidden items-center gap-2 sm:flex">
               {navButtons}

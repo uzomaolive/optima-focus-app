@@ -21,6 +21,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
 - GitHub-style focus heatmap for the last year
 - Distraction tracker for pauses, early stops, and time away, with optional reasons
+- Sound Studio with rain, wind, fireplace, and waves mixed locally
 - Pomodoro timer with work, short break, and long break sessions
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
@@ -58,9 +59,15 @@ The Journal tab captures one entry per day. Each entry has three prompts, a free
 
 The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks** button. It creates a scheduled task for the next day and avoids duplicates.
 
+## Sound Studio
+
+The sound button next to the app title opens a mixer available in every view. It has four synthesized channels: rain, wind, fireplace, and waves. Each channel has its own volume, with a master volume and presets for a rainy window, a cozy fire, the ocean, and a focus hum.
+
+Everything is generated with the Web Audio API. There are no audio files, no streaming, and no network requests. The mix is saved under `optima-sound` and included in backups. Sound never autoplays after a reload; press Start ambience to resume.
+
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, and interruptions. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, and sound mix. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 
