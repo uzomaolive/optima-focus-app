@@ -1,43 +1,47 @@
-# Implementation Plan: Task Rollover
+# Implementation Plan: Morning Setup
 
 ## Overview
 
-Move incomplete scheduled tasks from past days to today. The shared task loader performs the rollover and saves the result. The Pomodoro also checks the date every minute so a session left open overnight rolls tasks after midnight.
+Add a daily planning card above the Pomodoro timer. It stores a short intention and up to three task ids under `optima-morning`, shows a compact summary after saving, and starts a focus session with those tasks in one action.
 
 ## Architecture decisions
 
-- Use the existing `scheduledDate` field. No new key or field.
-- Compare UTC date keys to match how scheduled dates are stored.
-- Roll in the shared `loadTasks` path so Pomodoro, Calendar, World, and Journal see the same data.
-- Keep the rollover pure and idempotent, then save only when something changed.
-- Reset `reminderSent` for moved tasks so a new day can remind again.
+- Use one small local key for today's plan. No backend.
+- Only today's UTC day key is active.
+- Keep the plan tasks as ids and resolve them against current tasks.
+- Add a shared start-session helper that accepts explicit task ids, so Morning Setup can start with the plan without racing React state.
+- Hide the card whenever the timer is active.
+- Include the key in existing backup and import handling.
 
 ## Task list
 
-### Phase 1: Data
+### Phase 1: Data and start helper
 
-- [x] Task 1: Add the pure rollover helper and save rolled tasks in the shared loader
-- [x] Task 2: Use the shared loader in Pomodoro and Calendar
+- [x] Task 1: Add morning plan load and save helpers
+- [x] Task 2: Refactor timer start to accept explicit task ids
 
 ### Checkpoint: Data
 
 - [x] TypeScript passes
-- [x] Past incomplete tasks move to today
-- [x] Completed, future, and unscheduled tasks do not move
+- [x] A plan with two tasks starts a linked session
+- [x] Existing timer start and resume still work
 
-### Phase 2: Day Change
+### Phase 2: UI
 
-- [x] Task 3: Add the minute-by-minute date check in Pomodoro
+- [x] Task 3: Add the Morning Setup edit and summary card
+- [x] Task 4: Integrate the card into Pomodoro and backup handling
 
-### Checkpoint: Day Change
+### Checkpoint: UI
 
-- [x] Date change rolls the in-memory task list
-- [x] Reload remains idempotent
+- [x] Card renders above the timer
+- [x] Plan saves and reloads
+- [x] Card hidden while the timer runs
 
-### Phase 3: Finish
+### Phase 3: Task list polish
 
-- [x] Task 4: README, focus workflow, and rollover spec updates
-- [x] Task 5: Full browser verification and PR
+- [x] Task 5: Group completed tasks at the bottom of the main list
+- [x] Task 6: README and spec updates
+- [x] Task 7: Full browser verification and PR
 
 ### Checkpoint: Complete
 
@@ -49,13 +53,14 @@ Move incomplete scheduled tasks from past days to today. The shared task loader 
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Completed past tasks move | History becomes active again | Check `completed` before moving |
-| Future tasks move | Planning is destroyed | Compare dates, not truthiness |
-| Reminder does not fire on the new day | Missed reminder | Reset `reminderSent` only on moved tasks |
-| Calendar shows old data | Views disagree | Use the shared loader |
-| Rollover runs repeatedly | Date changes unexpectedly | Pure idempotent helper and save only on change |
-| UTC and local dates differ | Wrong day boundary | Use the app's existing `dayKey` UTC convention |
+| Starting with stale task state | Wrong tasks linked | Pass task ids explicitly to the start helper |
+| Plan from yesterday appears | Confusing daily card | Check the plan date against today |
+| Completed plan tasks remain | Broken chips | Filter against current incomplete tasks |
+| Card distracts during a session | Timer UX regression | Render only when no timer is active |
+| More than three tasks selected | Scope creep | Disable additional chips at three |
+| Completed tasks mix into the active list | Clutter | Render incomplete first and completed last |
+| Backup misses the plan | Data loss on transfer | Add the key to backup and import validation |
 
 ## Open questions
 
-None blocking. Assumptions: rollover is silent, scheduled time stays the same, and completed tasks keep their original date.
+None blocking. Assumptions: intention is optional, no tasks are required to start, and the card stays above the timer after setup.
