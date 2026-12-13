@@ -1,53 +1,63 @@
-# Implementation Plan: Journey and Destinations
+# Implementation Plan: Achievement Cabinet
 
 ## Overview
 
-Add a derived Journey layer to the World: chapters, 16 room goals, 4 Legacy goals, and 8 destination postcards. Show the next three goals at all times. Keep everything derived, with no reset and no new storage key.
+Add a derived badge collection to the World. The cabinet card previews the collection, and a panel shows 21 badges, progress, the next badge, category filters, and a one-time new-badge signal. No progress data is duplicated; only seen badge ids are stored.
 
-## Architecture Decisions
+## Architecture decisions
 
-- Goals and destinations are defined in `src/lib/journey.ts`.
-- Progress is derived from existing history, level, active days, and journal entries.
-- The Journey card sits in the World; the full Journey panel is a dialog with Goals, Destinations, and Chapters tabs.
-- Destination art is inline SVG with a small palette per place.
-- Decor and Journey active days count lifetime days, so unlocks are permanent.
-- No new storage key; no backup changes.
+- Achievements are computed from existing history, journal, decor, and journey data. No achievement progress is persisted.
+- A single `optima-achievements` key stores seen ids for the new-badge signal. It is included in backups.
+- The cabinet card lives in the World after the room scene. The panel follows the decor and journey modal pattern.
+- Free decor items count toward the room badges, so the starting room collection is 4 of 16.
+- When no badges are earned, the next badge is First Step. After that, it is the locked badge with the highest progress ratio.
+- No new dependencies. Icons come from the existing lucide set.
 
-## Task List
+## Task list
 
-### Phase 1: Data and goals
+### Phase 1: Data
 
-- [x] Task 1: Add chapters, goals, destinations, and progress helpers.
-- [x] Task 2: Add the Journey card with chapter, next stop, and three goals.
+- [x] Task 1: Achievement definitions, stats, evaluation, and seen storage
+- [x] Task 2: Backup and import support for the seen key
 
-### Checkpoint: Card
+### Checkpoint: Data
 
-- [x] Build passes
-- [x] Card values match seeded history
+- [x] TypeScript passes
+- [x] Seen state round-trips through export and import
+- [x] Badge values match seeded history
 
-### Phase 2: Panel and destinations
+### Phase 2: UI
 
-- [x] Task 3: Build the Journey panel with Goals, Destinations, and Chapters tabs.
-- [x] Task 4: Add postcard art, taglines, facts, and lock states.
-- [x] Task 5: Wire the World and update lifetime active days.
+- [x] Task 3: Achievement card and cabinet panel
+- [x] Task 4: World integration and new-badge acknowledgment
+
+### Checkpoint: UI
+
+- [x] Card and panel render with empty and seeded data
+- [x] Category filters, next badge, and progress work
+- [x] Mobile and desktop layouts have no overflow
+
+### Phase 3: Finish
+
+- [x] Task 5: README and spec updates
+- [x] Task 6: Full browser verification and PR
 
 ### Checkpoint: Complete
 
-- [x] Mobile and desktop have no overflow
-- [x] Crossing 25 hours unlocks Paris and chapter 2
-- [x] Legacy goals remain visible
-- [x] Hydration errors stay at zero
-- [x] Lint stays at 8 problems
+- [x] All success criteria met
+- [x] Build and lint pass
+- [x] Ready for review
 
-## Risks and Mitigations
+## Risks and mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Goal list feels overwhelming | Medium | Card shows three; full list lives in the panel |
-| Destinations feel like decoration only | Medium | Each unlocks facts and a visible postcard |
-| Progress resets | High | Count lifetime minutes and active days |
-| Panel too long on mobile | Medium | Tabs and a scrollable dialog |
+| Derived counts disagree with existing stats | Badges look wrong | Build one stats helper and test against seeded history |
+| Free decor counted differently | Room badge progress starts wrong | Use the existing `isUnlocked` rules and count free items |
+| New count shows every earned badge on first visit | User sees a large number | This is intentional for the first reveal; closing marks seen |
+| Panel grid is cramped on mobile | Hard to read | Single column on small screens, two columns from `sm` |
+| Backup import accepts malformed seen data | New count breaks | Validate object shape and sanitize ids |
 
-## Open Questions
+## Open questions
 
-None for this slice.
+None blocking. Assumptions: 21 badges, seen state marked on panel close, no toast or sound, no achievement dates.

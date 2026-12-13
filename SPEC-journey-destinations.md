@@ -23,7 +23,7 @@ Out of scope:
 - Real travel booking, maps, or external content.
 - AI-generated goals.
 - A shop or purchases.
-- Achievements. That is the next feature.
+- Achievements. See `SPEC-achievement-cabinet.md`.
 - Destination-specific room scenes beyond the postcard art.
 
 ## Chapters
@@ -87,6 +87,6 @@ The card shows the next three incomplete goals, sorted by a curated order. When 
 
 ## Next Features
 
-1. Achievement Cabinet.
+1. Achievement Cabinet. Done. See `SPEC-achievement-cabinet.md`.
 2. Daily Loop: Morning Setup, Session Recap, Weekly Review.
 3. Utility and Portfolio: PWA, calendar time blocks, export formats, share cards.

@@ -18,6 +18,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Your Little World: a room with a plant that grows from your focus minutes
 - Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
 - Journey with chapters, goals, and eight destination postcards
+- Achievement Cabinet with 21 badges for focus, consistency, reflection, tasks, destinations, and room unlocks
 - Virtual Focus Companion: Momo focuses with you, names the linked task, and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
@@ -73,6 +74,14 @@ Goal progress is derived from existing stats, so nothing is stored twice and not
 
 The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
 
+## Achievement Cabinet
+
+The World has an Achievement Cabinet under the room. The card shows how many of the 21 badges you have earned, the next badge, and a shelf preview. Open the cabinet for the full collection, category filters, progress on locked badges, and new tags.
+
+Badges are derived from data you already have. Nothing is stored twice and nothing resets. The collection covers focus sessions and hours, active days and streaks, journal entries, completed tasks, destinations, decor unlocks, and long sessions. Free decor counts toward the room badges, so a new room starts at 4 of 16 items.
+
+New badges are marked seen when you close the cabinet. The seen ids are saved under `optima-achievements` and included in backups. The badges themselves do not depend on this key.
+
 ## Distraction Tracker
 
 Pauses, early stops, and tab absences are stored under `optima-interruptions`. Each event keeps the time, focused minutes before the interruption, the optional reason, and any linked tasks. Break sessions are never tracked, and switching between World, Pomodoro, Calendar, and Journal does not count because the browser tab stays visible. Everything stays local, and the data is included in exports.
@@ -105,7 +114,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, and phone reminder settings. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, and achievement seen ids. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

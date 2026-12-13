@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Palette, Sparkles } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
 import DecorPanel from '@/components/DecorPanel';
+import { AchievementCard, AchievementPanel } from '@/components/AchievementCabinet';
 import { JourneyCard, JourneyPanel } from '@/components/Journey';
 import CompanionAvatar from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
@@ -28,6 +29,13 @@ import {
   loadJournalCount,
   loadTasks,
 } from '@/lib/focusData';
+import {
+  buildAchievementStats,
+  earnedAchievementIds,
+  evaluateAchievements,
+  loadSeenAchievements,
+  saveSeenAchievements,
+} from '@/lib/achievements';
 
 type WeekDay = {
   key: string;
@@ -66,6 +74,10 @@ export default function World({
   const [decor, setDecor] = useState<DecorSettings>(() => loadDecor());
   const [decorOpen, setDecorOpen] = useState(false);
   const [journeyOpen, setJourneyOpen] = useState(false);
+  const [cabinetOpen, setCabinetOpen] = useState(false);
+  const [seenAchievements, setSeenAchievements] = useState<string[]>(() =>
+    loadSeenAchievements(),
+  );
   const [timerState, setTimerState] = useState<SharedTimerState>(() => loadTimerState());
 
   useEffect(() => {
@@ -127,6 +139,22 @@ export default function World({
     level,
     activeDays: decorStats.activeDays,
     journalEntries: journalCount,
+  };
+
+  const achievementStats = buildAchievementStats({
+    history,
+    focusMinutes: focus,
+    journalEntries: journalCount,
+  });
+  const achievements = evaluateAchievements(achievementStats);
+  const earnedIds = earnedAchievementIds(achievements);
+  const newAchievementIds = earnedIds.filter((id) => !seenAchievements.includes(id));
+
+  const closeCabinet = () => {
+    const nextSeen = Array.from(new Set([...seenAchievements, ...earnedIds]));
+    setSeenAchievements(nextSeen);
+    saveSeenAchievements(nextSeen);
+    setCabinetOpen(false);
   };
 
   let stageIndex = 0;
@@ -197,6 +225,12 @@ export default function World({
           </div>
         </section>
 
+        <AchievementCard
+          achievements={achievements}
+          newCount={newAchievementIds.length}
+          onOpen={() => setCabinetOpen(true)}
+        />
+
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <p className="text-xs text-[var(--foreground)] opacity-50">
             Your plant grows with every completed focus session.
@@ -264,6 +298,14 @@ export default function World({
 
         {journeyOpen && (
           <JourneyPanel stats={journeyStats} onClose={() => setJourneyOpen(false)} />
+        )}
+
+        {cabinetOpen && (
+          <AchievementPanel
+            achievements={achievements}
+            newIds={newAchievementIds}
+            onClose={closeCabinet}
+          />
         )}
 
       </div>
