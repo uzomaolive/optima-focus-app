@@ -1,15 +1,15 @@
-# Spec: Virtual Study Companion
+# Spec: Virtual Focus Companion
 
 ## Objective
 
-Give the room a living presence. Momo is a small companion who sits at the desk and studies alongside you. During a focus session, Momo focuses. During a break, Momo rests. When a session finishes, Momo celebrates. The companion appears in both the room and the timer view so the relationship is always visible.
+Give the room a living presence. Momo is a small companion who sits at the desk and focuses alongside you. During a focus session, Momo focuses. During a break, Momo rests. When a session finishes, Momo celebrates. The companion appears in both the room and the timer view so the relationship is always visible.
 
 ## Scope
 
 In scope:
 
 - A shared, ephemeral timer state so the room knows whether a focus session or break is running.
-- A Momo avatar in the timer card with four states: idle, studying, break, celebrating.
+- A Momo avatar in the timer card with four states: idle, focusing, break, celebrating.
 - A seated Momo in the room at the desk with the same states.
 - Gentle bob and sway animations. Reduced motion disables them.
 - Celebration for a few seconds after a completed focus session.
@@ -49,7 +49,7 @@ type SharedTimerState = {
 | State | When | Visual |
 |---|---|---|
 | Idle | No session running | Sitting, eyes open, small smile |
-| Studying | Focus timer active | Head down, eyes on an open book |
+| Focusing | Focus timer active | Head slightly down, eyes on an open notebook |
 | Break | Short or long break active | Relaxed, eyes closed, holding a mug |
 | Celebrating | A focus session just completed | Arms up, sparkles, happy face |
 
@@ -60,9 +60,12 @@ type SharedTimerState = {
 - A compact strip inside the timer card below the controls.
 - Shows the avatar, the name Momo, and a short line:
   - "Momo is waiting for the next session."
-  - "Momo is studying with you."
-  - "Momo is taking a breather."
+  - "Momo is focused with you."
+  - "Momo is on a break with you."
   - "Momo says nice work."
+- When linked tasks exist, the focus line names the first task:
+  - One task: "Momo is focused on Cooking with you."
+  - Several tasks: "Momo is focused on Cooking and 1 more with you."
 - During a completed focus session, celebrating shows for five seconds.
 
 ### Room
@@ -88,10 +91,10 @@ type SharedTimerState = {
 ## Success Criteria
 
 - Momo appears in the timer view and the room.
-- Starting a focus session switches Momo to studying in both places.
+- Starting a focus session switches Momo to focusing in both places.
 - Pausing or finishing switches Momo back to idle, and a break switches to break.
 - Completing a focus session shows celebrating for five seconds in the timer.
-- A reload never shows a stale studying state.
+- A reload never shows a stale focusing state.
 - Reduced motion disables the bob.
 - No horizontal overflow on mobile or desktop.
 - Hydration errors stay at zero.

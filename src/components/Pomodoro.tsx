@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import CompanionAvatar, {
-  COMPANION_LINES,
   COMPANION_NAME,
+  getCompanionLine,
 } from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import PhoneNotifications from '@/components/PhoneNotifications';
@@ -703,6 +703,19 @@ export default function Pomodoro() {
     }
   };
 
+  const moveLinkedTasksToTop = () => {
+    if (activeTaskIds.length === 0) return;
+
+    setTasks(prev => {
+      const linked = prev.filter(task => activeTaskIds.includes(task.id));
+      const rest = prev.filter(task => !activeTaskIds.includes(task.id));
+      if (linked.length === 0) return prev;
+
+      const next = [...linked, ...rest];
+      return next.every((task, index) => task.id === prev[index]?.id) ? prev : next;
+    });
+  };
+
   const toggleTaskComplete = (id: string) => {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
@@ -1094,6 +1107,7 @@ export default function Pomodoro() {
       return;
     }
 
+    moveLinkedTasksToTop();
     persistActiveSession(mode, timeLeft);
     schedulePhoneReminder(mode, timeLeft);
     setCompanionCelebrating(false);
@@ -1141,9 +1155,13 @@ export default function Pomodoro() {
     ? 'celebrating'
     : isActive
       ? mode === 'focus'
-        ? 'studying'
+        ? 'focusing'
         : 'break'
       : 'idle';
+  const companionLine = getCompanionLine(
+    companionState,
+    linkedTasks.map(task => task.title),
+  );
   const pendingInterruption = interruptions.find(event => event.id === pendingInterruptionId);
   const interruptionMessage = pendingInterruption
     ? pendingInterruption.type === 'tab_hidden'
@@ -1165,6 +1183,12 @@ export default function Pomodoro() {
     !t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id)
   );
   const visibleTaskIds = visibleTasks.map(t => t.id);
+  const stackedTasks = visibleTasks.filter(task => activeTaskIds.includes(task.id));
+  const hasFocusStack =
+    stackedTasks.length > 1 &&
+    visibleTasks
+      .slice(0, stackedTasks.length)
+      .every(task => activeTaskIds.includes(task.id));
 
   return (
     <div className="min-h-screen bg-[var(--background)] selection:bg-[var(--accent-soft)] selection:text-[var(--accent)] transition-colors duration-1000">
@@ -1336,7 +1360,7 @@ export default function Pomodoro() {
                 {COMPANION_NAME}
               </p>
               <p className="mt-0.5 text-xs font-bold text-[var(--foreground)]">
-                {COMPANION_LINES[companionState]}
+                {companionLine}
               </p>
             </div>
           </div>
@@ -1399,7 +1423,20 @@ export default function Pomodoro() {
             </p>
           )}
 
-          <Reorder.Group as="div" axis="y" values={visibleTaskIds} onReorder={handleReorder} className="space-y-3">
+          <div className="space-y-2">
+            {hasFocusStack && (
+              <div className="flex items-center justify-between px-2">
+                <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  Focus stack
+                </p>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                  {stackedTasks.length} tasks
+                </span>
+              </div>
+            )}
+
+            <Reorder.Group as="div" axis="y" values={visibleTaskIds} onReorder={handleReorder} className="space-y-3">
             <AnimatePresence mode="popLayout">
               {visibleTasks.map((task) => (
                 <Reorder.Item
@@ -1612,7 +1649,8 @@ export default function Pomodoro() {
                 </Reorder.Item>
               ))}
             </AnimatePresence>
-          </Reorder.Group>
+            </Reorder.Group>
+          </div>
 
             <div className="flex gap-3">
               {!isAdding ? (
