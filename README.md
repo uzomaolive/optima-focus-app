@@ -32,6 +32,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
 - Focus stack: linked tasks move to the top together when a session starts
+- Morning Setup: choose up to three tasks, set an intention, and start the first focus
+- Completed tasks grouped at the bottom of the task list
 - Task focus time: completed tasks record how many focused minutes they took
 - Unfinished scheduled tasks roll over to today
 - Drag tasks to reorder them, saved across reloads
@@ -75,6 +77,12 @@ The World shows a Journey card with the current chapter, the next stop, and thre
 Goal progress is derived from existing stats, so nothing is stored twice and nothing resets. When the current room goals are done, the next destinations and Legacy goals are already waiting. The last chapter is open ended.
 
 The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it. The quick check-in only appears when no task is selected and no focus or break timer is running. The interruption is still recorded when the check-in stays hidden.
+
+## Morning Setup
+
+When no session is running, the Pomodoro view starts with a Morning Setup card. Pick up to three incomplete tasks, write a short intention, and start focus. The planned tasks become the selected tasks for the timer. The plan is saved under `optima-morning` for the day and included in backups. A new day starts with a fresh card.
+
+Completed tasks collect at the bottom of the main task list with a Completed label. Incomplete tasks keep their order and drag behavior, and the completed group stays below them.
 
 ## Achievement Cabinet
 
@@ -128,7 +136,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, and achievement seen ids. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, and morning plan. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

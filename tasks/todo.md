@@ -1,103 +1,144 @@
-# Task List: Task Rollover
+# Task List: Morning Setup and Completed Task Grouping
 
-## Task 1: Add the pure rollover helper and save rolled tasks in the shared loader
+## Task 1: Morning plan helpers
 
-**Description:** Add a date-aware helper that moves incomplete past tasks to today and use it in `loadTasks`.
+**Description:** Add load and save helpers for today's morning plan.
 
 **Acceptance criteria:**
-- [x] Incomplete tasks with `scheduledDate < today` move to today
-- [x] Completed, future, and unscheduled tasks do not move
-- [x] `reminderSent` resets only on moved tasks
-- [x] Order and all other fields are preserved
-- [x] Loader saves only when something changed
-- [x] Helper is idempotent
+- [x] Plan shape is date, intention, task ids, saved timestamp
+- [x] Only today's plan loads
+- [x] Invalid or stale data is ignored
+- [x] Save writes `optima-morning`
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Seeded dates produce expected task dates
+- [x] Reload returns today's plan
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/lib/focusData.ts`
+- `src/lib/morning.ts`
 
 **Estimated scope:** Small
 
-## Task 2: Use the shared loader in Pomodoro and Calendar
+## Task 2: Start timer with explicit task ids
 
-**Description:** Replace the local task loaders with the shared rolled-over loader so both views see the same tasks.
+**Description:** Refactor the start path so Morning Setup can start a focus session with chosen tasks without waiting for React state.
 
 **Acceptance criteria:**
-- [x] Pomodoro loads rolled tasks
-- [x] Calendar loads rolled tasks
-- [x] World and Journal continue to use the shared loader
-- [x] Task type fields are preserved
+- [x] Start helper accepts mode, seconds, and task ids
+- [x] Active session stores the chosen task ids and titles
+- [x] Phone reminder uses the chosen task titles
+- [x] Normal start and resume still work
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Pomodoro and Calendar show moved tasks on today
+- [x] Browser check of normal start and plan start
 
-**Dependencies:** Task 1
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-- `src/components/Calendar.tsx`
-
-**Estimated scope:** Small
-
-## Task 3: Add the minute-by-minute date check in Pomodoro
-
-**Description:** Detect a day change while the app stays open and roll the in-memory task list.
-
-**Acceptance criteria:**
-- [x] A date change triggers rollover
-- [x] No rollover occurs on the same day
-- [x] The task save effect persists the change
-- [x] Interval is cleaned up on unmount
-
-**Verification:**
-- [x] `npx tsc --noEmit`
-- [x] Same-day reload is idempotent
-
-**Dependencies:** Task 1
+**Dependencies:** None
 
 **Files likely touched:**
 - `src/components/Pomodoro.tsx`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 4: Documentation
+## Task 3: Morning Setup card
 
-**Description:** Add the rollover spec, README notes, and focus workflow updates.
+**Description:** Add edit and summary modes for intention and up to three tasks.
 
 **Acceptance criteria:**
-- [x] README explains rollover
-- [x] Focus workflow spec references the behavior
-- [x] Rollover spec matches implementation
+- [x] Card shows edit mode with no plan
+- [x] Intention is limited to 120 characters
+- [x] Up to three incomplete tasks can be selected
+- [x] Save shows a summary
+- [x] Edit returns to the form
+- [x] Start focus starts the timer with the selected tasks
 
 **Verification:**
-- [x] Markdown review
+- [x] `npx tsc --noEmit`
+- [x] Mobile browser check
+
+**Dependencies:** Tasks 1-2
+
+**Files likely touched:**
+- `src/components/MorningSetup.tsx`
+
+**Estimated scope:** Medium
+
+## Task 4: Pomodoro integration and backup
+
+**Description:** Load and save the plan in Pomodoro, render the card above the timer when idle, and include the key in backups.
+
+**Acceptance criteria:**
+- [x] Card appears above the timer when no session is running
+- [x] Card is hidden while focus or break is running
+- [x] Plan survives reload
+- [x] `optima-morning` is exported and validated on import
+- [x] Stale task ids are filtered
+
+**Verification:**
+- [x] `npx tsc --noEmit`
+- [x] Export contains the key
 
 **Dependencies:** Tasks 1-3
 
 **Files likely touched:**
-- `README.md`
-- `SPEC-focus-workflow.md`
-- `SPEC-task-rollover.md`
+- `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Small
 
-## Task 5: Full verification
+## Task 5: Group completed tasks
 
-**Description:** Run TypeScript, lint, the static build, and browser checks with seeded past, today, future, completed, and unscheduled tasks.
+**Description:** Render incomplete tasks first and completed tasks together at the bottom of the main task list.
 
 **Acceptance criteria:**
-- [x] Yesterday and older incomplete tasks move to today
-- [x] Today, tomorrow, completed, and unscheduled tasks stay put
-- [x] Reminder state resets on moved tasks
-- [x] Order and fields are preserved
-- [x] Second load is idempotent
-- [x] Pomodoro and Calendar show today's moved tasks
+- [x] Completed tasks are contiguous at the bottom
+- [x] Completed tasks show a Completed label
+- [x] Incomplete drag order is preserved
+- [x] Completed tasks stay below incomplete tasks
+- [x] Unticking returns a task to the incomplete group
+
+**Verification:**
+- [x] `npx tsc --noEmit`
+- [x] Browser check with mixed tasks
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `src/components/Pomodoro.tsx`
+
+**Estimated scope:** Small
+
+## Task 6: Documentation
+
+**Description:** Update the README and Morning Setup spec for the new daily card and completed-task grouping.
+
+**Acceptance criteria:**
+- [x] README explains Morning Setup and the task grouping
+- [x] Spec matches the implementation
+- [x] Data key is documented
+
+**Verification:**
+- [x] Markdown review
+
+**Dependencies:** Tasks 1-5
+
+**Files likely touched:**
+- `README.md`
+- `SPEC-morning-setup.md`
+
+**Estimated scope:** Small
+
+## Task 7: Full verification
+
+**Description:** Run TypeScript, lint, the static build, and browser checks for the plan, start, reload, stale date, and completed grouping.
+
+**Acceptance criteria:**
+- [x] Plan saves and reloads
+- [x] Start focus links the plan tasks
+- [x] Yesterday's plan is ignored
+- [x] More than three tasks cannot be selected
+- [x] Completed tasks sit at the bottom with a label
 - [x] No overflow, hydration errors, or runtime exceptions
 - [x] Lint does not increase
 
@@ -107,7 +148,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-4
+**Dependencies:** Tasks 1-6
 
 **Files likely touched:**
 - None

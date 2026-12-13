@@ -9,7 +9,10 @@ import CompanionAvatar, {
 } from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import PhoneNotifications from '@/components/PhoneNotifications';
+import MorningSetup from '@/components/MorningSetup';
 import { dayKey, formatMinutes, loadTasks, rollOverTasks } from '@/lib/focusData';
+import { loadMorningPlan, saveMorningPlan } from '@/lib/morning';
+import type { MorningPlan } from '@/lib/morning';
 import { publishTimerState } from '@/lib/timerState';
 import { clearActiveSession, loadActiveSession, saveActiveSession } from '@/lib/activeSession';
 import {
@@ -133,6 +136,7 @@ const BACKUP_KEYS = [
   'optima-decor',
   'optima-phone-notifications',
   'optima-achievements',
+  'optima-morning',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -238,6 +242,7 @@ export default function Pomodoro() {
   const [pendingInterruptionId, setPendingInterruptionId] = useState<string | null>(null);
   const [companionCelebrating, setCompanionCelebrating] = useState(false);
   const [sessionReview, setSessionReview] = useState<SessionReview | null>(null);
+  const [morningPlan, setMorningPlan] = useState<MorningPlan | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const deadlineRef = useRef<number | null>(null);
@@ -262,11 +267,21 @@ export default function Pomodoro() {
   // Load saved data after hydration so the prerendered HTML matches the client.
   useEffect(() => {
     const storedSettings = initializeSettings();
+    const loadedTasks = initializeTasks();
+    const loadedPlan = loadMorningPlan();
     setSettings(storedSettings);
-    setTasks(initializeTasks());
+    setTasks(loadedTasks);
     setTemplates(initializeTemplates());
     setHistory(initializeHistory());
     setInterruptions(loadInterruptions());
+    setMorningPlan(loadedPlan);
+    if (loadedPlan) {
+      setActiveTaskIds(
+        loadedPlan.taskIds.filter(id =>
+          loadedTasks.some(task => task.id === id && !task.completed),
+        ),
+      );
+    }
     setTimeLeft(storedSettings.focus * 60);
     setHydrated(true);
   }, []);
@@ -677,6 +692,13 @@ export default function Pomodoro() {
         ) {
           throw new Error('The achievement data in this backup is invalid.');
         }
+        const morningPlan = payload.data['optima-morning'];
+        if (
+          morningPlan !== undefined &&
+          (typeof morningPlan !== 'object' || morningPlan === null)
+        ) {
+          throw new Error('The morning plan data in this backup is invalid.');
+        }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
 
@@ -731,12 +753,12 @@ export default function Pomodoro() {
     }
   };
 
-  const moveLinkedTasksToTop = () => {
-    if (activeTaskIds.length === 0) return;
+  const moveLinkedTasksToTop = (linkedIds: string[] = activeTaskIds) => {
+    if (linkedIds.length === 0) return;
 
     setTasks(prev => {
-      const linked = prev.filter(task => activeTaskIds.includes(task.id));
-      const rest = prev.filter(task => !activeTaskIds.includes(task.id));
+      const linked = prev.filter(task => linkedIds.includes(task.id));
+      const rest = prev.filter(task => !linkedIds.includes(task.id));
       if (linked.length === 0) return prev;
 
       const next = [...linked, ...rest];
@@ -1108,10 +1130,14 @@ export default function Pomodoro() {
 
   const dismissInterruptionPrompt = () => setPendingInterruptionId(null);
 
-  const linkedTaskTitles = () =>
-    tasks.filter(t => activeTaskIds.includes(t.id)).map(t => t.title);
+  const linkedTaskTitles = (taskIds: string[] = activeTaskIds) =>
+    tasks.filter(t => taskIds.includes(t.id)).map(t => t.title);
 
-  const persistActiveSession = (sessionMode: Mode, seconds: number) => {
+  const persistActiveSession = (
+    sessionMode: Mode,
+    seconds: number,
+    taskIds: string[] = activeTaskIds,
+  ) => {
     const startedAt = sessionStartedAtRef.current ?? new Date().toISOString();
     const endsAtMs = Date.now() + seconds * 1000;
     sessionStartedAtRef.current = startedAt;
@@ -1120,17 +1146,21 @@ export default function Pomodoro() {
       mode: sessionMode,
       startedAt,
       endsAt: new Date(endsAtMs).toISOString(),
-      taskIds: [...activeTaskIds],
-      taskTitles: linkedTaskTitles(),
+      taskIds: [...taskIds],
+      taskTitles: linkedTaskTitles(taskIds),
       minutes: settings[sessionMode],
     });
   };
 
-  const schedulePhoneReminder = (sessionMode: Mode, seconds: number) => {
+  const schedulePhoneReminder = (
+    sessionMode: Mode,
+    seconds: number,
+    taskTitles: string[] = linkedTaskTitles(),
+  ) => {
     const phone = loadPhoneNotifications();
     if (!phone.enabled) return;
 
-    const message = buildPhoneMessage(sessionMode, linkedTaskTitles(), phone.includeTasks);
+    const message = buildPhoneMessage(sessionMode, taskTitles, phone.includeTasks);
     void schedulePhoneNotification(phone, {
       at: new Date(Date.now() + seconds * 1000),
       ...message,
@@ -1149,6 +1179,36 @@ export default function Pomodoro() {
     handleTimerComplete(false);
   };
 
+  const startSession = (
+    sessionMode: Mode,
+    taskIds: string[],
+    seconds: number,
+    freshStart = false,
+  ) => {
+    if (isActive) return;
+    if (freshStart) sessionStartedAtRef.current = null;
+
+    setMode(sessionMode);
+    setTimeLeft(seconds);
+    moveLinkedTasksToTop(taskIds);
+    setActiveTaskIds(taskIds);
+    persistActiveSession(sessionMode, seconds, taskIds);
+    schedulePhoneReminder(sessionMode, seconds, linkedTaskTitles(taskIds));
+    setCompanionCelebrating(false);
+    if (celebrationTimerRef.current) {
+      clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+    setPendingInterruptionId(null);
+    clearPendingReview();
+    setSessionReview(null);
+    setIsActive(true);
+  };
+
+  const startMorningFocus = (taskIds: string[]) => {
+    startSession('focus', taskIds, settings.focus * 60, true);
+  };
+
   const toggleTimer = () => {
     if (isActive) {
       if (mode === 'focus') recordInterruption('pause');
@@ -1159,18 +1219,7 @@ export default function Pomodoro() {
       return;
     }
 
-    moveLinkedTasksToTop();
-    persistActiveSession(mode, timeLeft);
-    schedulePhoneReminder(mode, timeLeft);
-    setCompanionCelebrating(false);
-    if (celebrationTimerRef.current) {
-      clearTimeout(celebrationTimerRef.current);
-      celebrationTimerRef.current = null;
-    }
-    setPendingInterruptionId(null);
-    clearPendingReview();
-    setSessionReview(null);
-    setIsActive(true);
+    startSession(mode, activeTaskIds, timeLeft);
   };
 
   const resetTimer = (newMode: Mode, keepReminder = false) => {
@@ -1232,9 +1281,16 @@ export default function Pomodoro() {
       : 'Session complete. What did you do next?'
     : '';
   const today = new Date().toISOString().split('T')[0];
-  const visibleTasks = tasks.filter(t =>
-    !t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id)
-  );
+  const visibleTasks = [
+    ...tasks.filter(t =>
+      !t.completed &&
+      (!t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id))
+    ),
+    ...tasks.filter(t =>
+      t.completed &&
+      (!t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id))
+    ),
+  ];
   const visibleTaskIds = visibleTasks.map(t => t.id);
   const stackedTasks = visibleTasks.filter(task => activeTaskIds.includes(task.id));
   const hasFocusStack =
@@ -1285,6 +1341,20 @@ export default function Pomodoro() {
 
         {activeSection === 'focus' ? (
           <>
+            {hydrated && !isActive && (
+              <MorningSetup
+                key={morningPlan?.savedAt ?? 'new'}
+                tasks={visibleTasks}
+                plan={morningPlan}
+                onSave={(plan) => {
+                  setMorningPlan(plan);
+                  saveMorningPlan(plan);
+                  setActiveTaskIds(plan.taskIds);
+                }}
+                onStart={startMorningFocus}
+              />
+            )}
+
             {/* Floating Timer Card */}
             <motion.div 
               layout
@@ -1497,6 +1567,7 @@ export default function Pomodoro() {
                   key={task.id}
                   value={task.id}
                   layout
+                  drag={!task.completed}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
@@ -1624,7 +1695,9 @@ export default function Pomodoro() {
                     <>
                       <div className="flex flex-wrap items-center gap-4">
                           <GripVertical
-                            className="w-4 h-4 flex-shrink-0 cursor-grab text-[var(--foreground)] opacity-30 active:cursor-grabbing"
+                            className={`w-4 h-4 flex-shrink-0 text-[var(--foreground)] ${
+                              task.completed ? 'invisible' : 'cursor-grab opacity-30 active:cursor-grabbing'
+                            }`}
                             aria-hidden="true"
                           />
                           <button 
@@ -1639,9 +1712,16 @@ export default function Pomodoro() {
                           </button>
                           
                           <div className="min-w-0 flex-1 flex flex-col">
-                            <span className={`font-bold text-[var(--foreground)] ${task.completed ? 'line-through opacity-40' : ''}`}>
-                              {task.title}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={`font-bold text-[var(--foreground)] ${task.completed ? 'line-through opacity-40' : ''}`}>
+                                {task.title}
+                              </span>
+                              {task.completed && (
+                                <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-60">
+                                  Completed
+                                </span>
+                              )}
+                            </div>
                             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                               {task.startTime && (
                                 <span className="text-[10px] text-[var(--foreground)] opacity-50 uppercase font-bold tracking-tighter flex items-center gap-1">
