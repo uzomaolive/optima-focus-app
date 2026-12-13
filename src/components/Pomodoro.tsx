@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, Sparkles, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, Sparkles, BarChart2, Calendar, Edit2, Layout, Layers, Link2, ListChecks, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder, useReducedMotion } from 'framer-motion';
 import CompanionAvatar, {
   COMPANION_NAME,
@@ -68,12 +68,19 @@ interface TaskTemplate {
   tasks: TemplateTask[];
 }
 
+interface Subtask {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
 interface Task {
   id: string;
   title: string;
   estPomos: number;
   actPomos: number;
   completed: boolean;
+  subtasks?: Subtask[];
   startTime?: string;
   endTime?: string;
   focusedMinutes?: number;
@@ -223,6 +230,8 @@ export default function Pomodoro() {
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [activeTaskIds, setActiveTaskIds] = useState<string[]>([]);
+  const [expandedSubtaskTaskIds, setExpandedSubtaskTaskIds] = useState<string[]>([]);
+  const [subtaskDrafts, setSubtaskDrafts] = useState<Record<string, string>>({});
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -741,6 +750,70 @@ export default function Pomodoro() {
     setActiveTaskIds(prev => prev.filter(taskId => taskId !== id));
   };
 
+  const toggleSubtaskExpanded = (taskId: string) => {
+    setExpandedSubtaskTaskIds(prev =>
+      prev.includes(taskId)
+        ? prev.filter(id => id !== taskId)
+        : [...prev, taskId],
+    );
+  };
+
+  const addSubtask = (taskId: string) => {
+    const title = (subtaskDrafts[taskId] ?? '').trim();
+    if (!title) return;
+
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === taskId
+          ? {
+              ...task,
+              subtasks: [
+                ...(task.subtasks ?? []),
+                {
+                  id: `${taskId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  title: title.slice(0, 120),
+                  completed: false,
+                },
+              ],
+            }
+          : task,
+      ),
+    );
+    setSubtaskDrafts(prev => ({ ...prev, [taskId]: '' }));
+  };
+
+  const toggleSubtask = (taskId: string, subtaskId: string) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === taskId
+          ? {
+              ...task,
+              subtasks: (task.subtasks ?? []).map(subtask =>
+                subtask.id === subtaskId
+                  ? { ...subtask, completed: !subtask.completed }
+                  : subtask,
+              ),
+            }
+          : task,
+      ),
+    );
+  };
+
+  const removeSubtask = (taskId: string, subtaskId: string) => {
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === taskId
+          ? {
+              ...task,
+              subtasks: (task.subtasks ?? []).filter(
+                subtask => subtask.id !== subtaskId,
+              ),
+            }
+          : task,
+      ),
+    );
+  };
+
   const handleReorder = (orderedVisibleIds: string[]) => {
     const visibleSet = new Set(orderedVisibleIds);
     setTasks(prev => {
@@ -810,6 +883,12 @@ export default function Pomodoro() {
     const focusedMinutes = isNowCompleted ? focusedMinutesForTask(id) : 0;
 
     const updatedTask = { ...task, completed: isNowCompleted };
+    if (isNowCompleted && updatedTask.subtasks?.length) {
+      updatedTask.subtasks = updatedTask.subtasks.map(subtask => ({
+        ...subtask,
+        completed: true,
+      }));
+    }
     if (isNowCompleted) {
       setActiveTaskIds(prev => prev.filter(taskId => taskId !== id));
       updatedTask.endTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -848,16 +927,22 @@ export default function Pomodoro() {
               return prev.map(t => t.id === id ? updatedTask : t);
             }
 
+            const nextTaskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
             return [
               ...prev.map(t => t.id === id ? updatedTask : t),
               {
                 ...task,
-                id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                id: nextTaskId,
                 completed: false,
                 actPomos: 0,
                 startTime: undefined,
                 endTime: undefined,
                 focusedMinutes: undefined,
+                subtasks: task.subtasks?.map(subtask => ({
+                  ...subtask,
+                  id: `${nextTaskId}-${subtask.id}`,
+                  completed: false,
+                })),
                 scheduledDate: nextDate,
                 reminderSent: false,
                 repeatDays: task.repeatDays ? [...task.repeatDays] : [],
@@ -1813,6 +1898,20 @@ export default function Pomodoro() {
                                 Repeat: {getRepeatLabel(task)}
                               </span>
                             )}
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleSubtaskExpanded(task.id);
+                              }}
+                              aria-expanded={expandedSubtaskTaskIds.includes(task.id)}
+                              className="flex items-center gap-1 text-[10px] uppercase font-black tracking-widest text-[var(--accent)] opacity-80 transition hover:opacity-100"
+                            >
+                              <ListChecks className="h-2.5 w-2.5" aria-hidden="true" />
+                              {task.subtasks && task.subtasks.length > 0
+                                ? `${task.subtasks.filter(subtask => subtask.completed).length}/${task.subtasks.length} steps`
+                                : 'Add steps'}
+                            </button>
                           </div>
                         </div>
 
@@ -1852,6 +1951,111 @@ export default function Pomodoro() {
                           </button>
                         </div>
                       </div>
+
+                      {expandedSubtaskTaskIds.includes(task.id) && (
+                        <div
+                          className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-3"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                              Steps
+                            </p>
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-40">
+                              {(task.subtasks ?? []).filter(subtask => subtask.completed).length}/
+                              {(task.subtasks ?? []).length}
+                            </span>
+                          </div>
+
+                          {(task.subtasks?.length ?? 0) > 0 && (
+                            <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--border)]">
+                              <div
+                                className="h-full rounded-full bg-[var(--accent)] transition-all"
+                                style={{
+                                  width: `${((task.subtasks ?? []).filter(subtask => subtask.completed).length / (task.subtasks?.length ?? 1)) * 100}%`,
+                                }}
+                              />
+                            </div>
+                          )}
+
+                          <div className="mt-2 space-y-1.5">
+                            {(task.subtasks ?? []).length === 0 ? (
+                              <p className="text-xs text-[var(--foreground)] opacity-50">
+                                No steps yet. Add the first one.
+                              </p>
+                            ) : (
+                              (task.subtasks ?? []).map(subtask => (
+                                <div key={subtask.id} className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      toggleSubtask(task.id, subtask.id);
+                                    }}
+                                    aria-label={subtask.completed ? 'Mark step incomplete' : 'Mark step complete'}
+                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                                      subtask.completed
+                                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                                        : 'border-[var(--border)]'
+                                    }`}
+                                  >
+                                    {subtask.completed && <Check className="h-2.5 w-2.5" />}
+                                  </button>
+                                  <span
+                                    className={`min-w-0 flex-1 text-xs font-medium text-[var(--foreground)] ${
+                                      subtask.completed ? 'line-through opacity-40' : ''
+                                    }`}
+                                  >
+                                    {subtask.title}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      removeSubtask(task.id, subtask.id);
+                                    }}
+                                    aria-label="Remove step"
+                                    className="text-[var(--foreground)] opacity-30 transition hover:text-red-500 hover:opacity-100"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              ))
+                            )}
+                          </div>
+
+                          <form
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              addSubtask(task.id);
+                            }}
+                            className="mt-3 flex gap-2"
+                          >
+                            <input
+                              type="text"
+                              value={subtaskDrafts[task.id] ?? ''}
+                              onChange={(event) =>
+                                setSubtaskDrafts(prev => ({
+                                  ...prev,
+                                  [task.id]: event.target.value,
+                                }))
+                              }
+                              onClick={(event) => event.stopPropagation()}
+                              placeholder="Add a step"
+                              maxLength={120}
+                              className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--foreground)] outline-none transition focus:border-[var(--accent)]"
+                            />
+                            <button
+                              type="submit"
+                              aria-label="Add step"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-white transition hover:shadow-md"
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </form>
+                        </div>
+                      )}
                     </>
                   )}
                 </Reorder.Item>
