@@ -130,6 +130,7 @@ const BACKUP_KEYS = [
   'optima-sound',
   'optima-decor',
   'optima-phone-notifications',
+  'optima-achievements',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -651,6 +652,13 @@ export default function Pomodoro() {
           (typeof phoneNotifications !== 'object' || phoneNotifications === null)
         ) {
           throw new Error('The phone notification data in this backup is invalid.');
+        }
+        const achievements = payload.data['optima-achievements'];
+        if (
+          achievements !== undefined &&
+          (typeof achievements !== 'object' || achievements === null)
+        ) {
+          throw new Error('The achievement data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
