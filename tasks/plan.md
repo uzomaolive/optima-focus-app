@@ -1,47 +1,45 @@
-# Implementation Plan: Morning Setup
+# Implementation Plan: Session Recap
 
 ## Overview
 
-Add a daily planning card above the Pomodoro timer. It stores a short intention and up to three task ids under `optima-morning`, shows a compact summary after saving, and starts a focus session with those tasks in one action.
+Show a short, animated summary after each completed focus session. It uses ephemeral React state, not storage, and stays separate from the existing quick check-in.
 
 ## Architecture decisions
 
-- Use one small local key for today's plan. No backend.
-- Only today's UTC day key is active.
-- Keep the plan tasks as ids and resolve them against current tasks.
-- Add a shared start-session helper that accepts explicit task ids, so Morning Setup can start with the plan without racing React state.
-- Hide the card whenever the timer is active.
-- Include the key in existing backup and import handling.
+- Keep the recap in component state. No new storage key.
+- Set it in the focus completion path for natural, hidden-tab, and restored active sessions.
+- Clear it when any new session starts or when dismissed.
+- Do not create it for skips or breaks.
+- Render it above the quick check-in and mode tabs inside the timer card.
+- Do not change the quick check-in visibility rule.
 
 ## Task list
 
-### Phase 1: Data and start helper
+### Phase 1: State
 
-- [x] Task 1: Add morning plan load and save helpers
-- [x] Task 2: Refactor timer start to accept explicit task ids
+- [x] Task 1: Add the SessionRecap type and state
+- [x] Task 2: Set the recap on focus completion and clear it on new sessions
 
-### Checkpoint: Data
+### Checkpoint: State
 
 - [x] TypeScript passes
-- [x] A plan with two tasks starts a linked session
-- [x] Existing timer start and resume still work
+- [x] Focus completion sets a recap
+- [x] Starting a session clears it
 
 ### Phase 2: UI
 
-- [x] Task 3: Add the Morning Setup edit and summary card
-- [x] Task 4: Integrate the card into Pomodoro and backup handling
+- [x] Task 3: Add the animated recap card with minutes, tasks, and dismiss
 
 ### Checkpoint: UI
 
-- [x] Card renders above the timer
-- [x] Plan saves and reloads
-- [x] Card hidden while the timer runs
+- [x] Recap shows with a task selected
+- [x] Recap and check-in both show for a task-free session
+- [x] Dismiss works
 
-### Phase 3: Task list polish
+### Phase 3: Finish
 
-- [x] Task 5: Group completed tasks at the bottom of the main list
-- [x] Task 6: README and spec updates
-- [x] Task 7: Full browser verification and PR
+- [x] Task 4: README and spec updates
+- [x] Task 5: Full browser verification and PR
 
 ### Checkpoint: Complete
 
@@ -53,14 +51,12 @@ Add a daily planning card above the Pomodoro timer. It stores a short intention 
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Starting with stale task state | Wrong tasks linked | Pass task ids explicitly to the start helper |
-| Plan from yesterday appears | Confusing daily card | Check the plan date against today |
-| Completed plan tasks remain | Broken chips | Filter against current incomplete tasks |
-| Card distracts during a session | Timer UX regression | Render only when no timer is active |
-| More than three tasks selected | Scope creep | Disable additional chips at three |
-| Completed tasks mix into the active list | Clutter | Render incomplete first and completed last |
-| Backup misses the plan | Data loss on transfer | Add the key to backup and import validation |
+| Recap becomes another prompt | Duplicates check-in | No choices, no required action |
+| Recap appears for skips or breaks | Wrong summary | Set only in the completed focus path |
+| Recap survives into the next session | Clutter | Clear on every start |
+| Recap creates storage cost | Scalability concern | Ephemeral state only |
+| Quick check-in changes accidentally | Regression | Keep the existing guard untouched |
 
 ## Open questions
 
-None blocking. Assumptions: intention is optional, no tasks are required to start, and the card stays above the timer after setup.
+None blocking. Assumptions: the recap is not persisted, the quick check-in still handles outcomes, and the card can coexist with the check-in for task-free sessions.

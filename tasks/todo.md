@@ -1,144 +1,101 @@
-# Task List: Morning Setup and Completed Task Grouping
+# Task List: Session Recap
 
-## Task 1: Morning plan helpers
+## Task 1: Add SessionRecap state
 
-**Description:** Add load and save helpers for today's morning plan.
+**Description:** Add the ephemeral recap type and state.
 
 **Acceptance criteria:**
-- [x] Plan shape is date, intention, task ids, saved timestamp
-- [x] Only today's plan loads
-- [x] Invalid or stale data is ignored
-- [x] Save writes `optima-morning`
+- [x] Contains id, minutes, task titles, and ended time
+- [x] Initial state is null
+- [x] No storage key
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Reload returns today's plan
-
-**Dependencies:** None
-
-**Files likely touched:**
-- `src/lib/morning.ts`
-
-**Estimated scope:** Small
-
-## Task 2: Start timer with explicit task ids
-
-**Description:** Refactor the start path so Morning Setup can start a focus session with chosen tasks without waiting for React state.
-
-**Acceptance criteria:**
-- [x] Start helper accepts mode, seconds, and task ids
-- [x] Active session stores the chosen task ids and titles
-- [x] Phone reminder uses the chosen task titles
-- [x] Normal start and resume still work
-
-**Verification:**
-- [x] `npx tsc --noEmit`
-- [x] Browser check of normal start and plan start
 
 **Dependencies:** None
 
 **Files likely touched:**
 - `src/components/Pomodoro.tsx`
 
-**Estimated scope:** Medium
+**Estimated scope:** Small
 
-## Task 3: Morning Setup card
+## Task 2: Set and clear the recap
 
-**Description:** Add edit and summary modes for intention and up to three tasks.
+**Description:** Set the recap on focus completion and clear it when a new session starts or it is dismissed.
 
 **Acceptance criteria:**
-- [x] Card shows edit mode with no plan
-- [x] Intention is limited to 120 characters
-- [x] Up to three incomplete tasks can be selected
-- [x] Save shows a summary
-- [x] Edit returns to the form
-- [x] Start focus starts the timer with the selected tasks
+- [x] Natural, hidden-tab, and restored active focus completion sets it
+- [x] Skipped sessions do not set it
+- [x] Break completion does not set it
+- [x] Starting any session clears it
+- [x] Dismiss clears it
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Mobile browser check
+- [x] Browser check of completion and start
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/components/Pomodoro.tsx`
+
+**Estimated scope:** Small
+
+## Task 3: Recap card
+
+**Description:** Add the animated card with minutes, tasks, encouragement, and dismiss.
+
+**Acceptance criteria:**
+- [x] Sparkle icon and Session recap label
+- [x] Focused minutes and task titles
+- [x] Unlinked focus copy when no task
+- [x] Dismiss button has an accessible label
+- [x] Accent-soft styling matches the timer
+- [x] Card sits above the quick check-in and mode tabs
+
+**Verification:**
+- [x] `npx tsc --noEmit`
+- [x] Screenshot at 390px
 
 **Dependencies:** Tasks 1-2
 
 **Files likely touched:**
-- `src/components/MorningSetup.tsx`
-
-**Estimated scope:** Medium
-
-## Task 4: Pomodoro integration and backup
-
-**Description:** Load and save the plan in Pomodoro, render the card above the timer when idle, and include the key in backups.
-
-**Acceptance criteria:**
-- [x] Card appears above the timer when no session is running
-- [x] Card is hidden while focus or break is running
-- [x] Plan survives reload
-- [x] `optima-morning` is exported and validated on import
-- [x] Stale task ids are filtered
-
-**Verification:**
-- [x] `npx tsc --noEmit`
-- [x] Export contains the key
-
-**Dependencies:** Tasks 1-3
-
-**Files likely touched:**
 - `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Small
 
-## Task 5: Group completed tasks
+## Task 4: Documentation
 
-**Description:** Render incomplete tasks first and completed tasks together at the bottom of the main task list.
-
-**Acceptance criteria:**
-- [x] Completed tasks are contiguous at the bottom
-- [x] Completed tasks show a Completed label
-- [x] Incomplete drag order is preserved
-- [x] Completed tasks stay below incomplete tasks
-- [x] Unticking returns a task to the incomplete group
-
-**Verification:**
-- [x] `npx tsc --noEmit`
-- [x] Browser check with mixed tasks
-
-**Dependencies:** None
-
-**Files likely touched:**
-- `src/components/Pomodoro.tsx`
-
-**Estimated scope:** Small
-
-## Task 6: Documentation
-
-**Description:** Update the README and Morning Setup spec for the new daily card and completed-task grouping.
+**Description:** Add the Session Recap spec and README notes, and update the Journey roadmap.
 
 **Acceptance criteria:**
-- [x] README explains Morning Setup and the task grouping
+- [x] README explains the recap
+- [x] Journey roadmap marks Session Recap done
 - [x] Spec matches the implementation
-- [x] Data key is documented
 
 **Verification:**
 - [x] Markdown review
 
-**Dependencies:** Tasks 1-5
+**Dependencies:** Tasks 1-3
 
 **Files likely touched:**
 - `README.md`
-- `SPEC-morning-setup.md`
+- `SPEC-journey-destinations.md`
+- `SPEC-session-recap.md`
 
 **Estimated scope:** Small
 
-## Task 7: Full verification
+## Task 5: Full verification
 
-**Description:** Run TypeScript, lint, the static build, and browser checks for the plan, start, reload, stale date, and completed grouping.
+**Description:** Run TypeScript, lint, the static build, and browser checks for recap and check-in combinations.
 
 **Acceptance criteria:**
-- [x] Plan saves and reloads
-- [x] Start focus links the plan tasks
-- [x] Yesterday's plan is ignored
-- [x] More than three tasks cannot be selected
-- [x] Completed tasks sit at the bottom with a label
+- [x] Task completion shows recap and hides check-in
+- [x] Task-free completion shows both
+- [x] Dismiss works
+- [x] New sessions clear the recap
+- [x] Skip and break completion show none
+- [x] Reload loses the recap
 - [x] No overflow, hydration errors, or runtime exceptions
 - [x] Lint does not increase
 
@@ -148,7 +105,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-6
+**Dependencies:** Tasks 1-4
 
 **Files likely touched:**
 - None

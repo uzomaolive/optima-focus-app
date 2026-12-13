@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
-import { motion, AnimatePresence, Reorder } from 'framer-motion';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, Sparkles, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
+import { motion, AnimatePresence, Reorder, useReducedMotion } from 'framer-motion';
 import CompanionAvatar, {
   COMPANION_NAME,
   getCompanionLine,
@@ -116,6 +116,13 @@ const SESSION_OUTCOME_LABELS: Record<SessionOutcome, string> = {
   done: 'Done for now',
 };
 
+type SessionRecap = {
+  id: string;
+  minutes: number;
+  taskTitles: string[];
+  endedAt: string;
+};
+
 interface DailyHistory {
   date: string; // YYYY-MM-DD
   pomosCount: number;
@@ -218,6 +225,7 @@ export default function Pomodoro() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const reduceMotion = useReducedMotion();
   
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -242,6 +250,7 @@ export default function Pomodoro() {
   const [pendingInterruptionId, setPendingInterruptionId] = useState<string | null>(null);
   const [companionCelebrating, setCompanionCelebrating] = useState(false);
   const [sessionReview, setSessionReview] = useState<SessionReview | null>(null);
+  const [sessionRecap, setSessionRecap] = useState<SessionRecap | null>(null);
   const [morningPlan, setMorningPlan] = useState<MorningPlan | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -523,6 +532,8 @@ export default function Pomodoro() {
     clearPendingReview();
     setSessionReview(null);
   };
+
+  const dismissSessionRecap = () => setSessionRecap(null);
 
   const handleSessionOutcome = (outcome: SessionOutcome) => {
     if (!sessionReview) return;
@@ -1018,6 +1029,13 @@ export default function Pomodoro() {
         setTasks(prev => prev.map(t => activeTaskIds.includes(t.id) ? { ...t, actPomos: t.actPomos + 1 } : t));
       }
 
+      setSessionRecap({
+        id: session.id,
+        minutes: session.minutes,
+        taskTitles: session.taskTitles,
+        endedAt,
+      });
+
       if (linked.length === 0) {
         const reviewSource =
           hiddenStartedAtRef.current !== null ? 'restored' : source;
@@ -1188,6 +1206,7 @@ export default function Pomodoro() {
     if (isActive) return;
     if (freshStart) sessionStartedAtRef.current = null;
 
+    setSessionRecap(null);
     setMode(sessionMode);
     setTimeLeft(seconds);
     moveLinkedTasksToTop(taskIds);
@@ -1383,6 +1402,46 @@ export default function Pomodoro() {
                   : `${linkedTasks[0].title} +${linkedTasks.length - 1} more`}`}
             </span>
           </div>
+
+          {sessionRecap && (
+            <motion.div
+              data-session-recap
+              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-left"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--accent)]">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
+                      Session recap
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
+                      Session complete. Nice work.
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--foreground)] opacity-60">
+                      {formatMinutes(sessionRecap.minutes)} focused
+                      {' · '}
+                      {sessionRecap.taskTitles.length > 0
+                        ? sessionRecap.taskTitles.join(' + ')
+                        : 'Unlinked focus'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissSessionRecap}
+                  aria-label="Dismiss session recap"
+                  className="text-[var(--foreground)] opacity-40 transition hover:opacity-80"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
 
           {sessionReview && showQuickCheckIn && (
             <div className="mt-6 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-left">
