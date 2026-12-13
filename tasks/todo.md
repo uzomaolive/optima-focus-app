@@ -1,122 +1,102 @@
-# Task List: Weekly Review
+# Task List: Time Capsule
 
-## Task 1: Week helpers and weekly stats
+## Task 1: Capsule storage and readiness
 
-**Description:** Add Monday to Sunday range helpers and derive focus, sessions, tasks, active days, interruptions, top project, best day, and previous week minutes.
+**Description:** Add the type, storage key, load/save validation, and readiness helpers.
 
 **Acceptance criteria:**
-- [x] Week starts Monday and ends Sunday
-- [x] Stats use existing history, tasks, and interruptions
-- [x] Session minutes split across linked task projects
-- [x] Previous week minutes are available
-- [x] Invalid dates are ignored
+- [x] Array shape is validated
+- [x] Readiness uses `unlockAt <= now`
+- [x] Opened state persists
+- [x] Data lives under `optima-time-capsules`
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Seeded week matches expected stats
+- [x] Reload keeps letters
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/lib/weeklyReview.ts`
-
-**Estimated scope:** Medium
-
-## Task 2: Review storage
-
-**Description:** Load, save, and upsert weekly reviews by week start.
-
-**Acceptance criteria:**
-- [x] Array shape is validated
-- [x] Saving the same week replaces the entry
-- [x] New weeks append
-- [x] Data is stored under `optima-weekly-reviews`
-
-**Verification:**
-- [x] `npx tsc --noEmit`
-- [x] Reload keeps the review
-
-**Dependencies:** Task 1
-
-**Files likely touched:**
-- `src/lib/weeklyReview.ts`
+- `src/lib/timeCapsule.ts`
 
 **Estimated scope:** Small
 
-## Task 3: Weekly Review card and panel
+## Task 2: Time Capsule card and panel
 
-**Description:** Add the World card and reflection modal with stats and four fields.
+**Description:** Add the Journal card, compose form, sealed list, ready open action, opened content, and delete.
 
 **Acceptance criteria:**
-- [x] Card shows week range and stats
-- [x] Panel shows the stats grid
-- [x] Four fields save
-- [x] Saved card shows summary and Edit
+- [x] Card shows sealed and ready counts
+- [x] Compose offers 7, 30, and 90 days
+- [x] Locked content is absent from the DOM
+- [x] Ready letters can open
+- [x] Opened letters show the message
 - [x] Escape, close, and backdrop work
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Browser check at 390px
+- [x] Screenshot at 390px
 
-**Dependencies:** Tasks 1-2
+**Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/WeeklyReview.tsx`
+- `src/components/TimeCapsule.tsx`
 
 **Estimated scope:** Medium
 
-## Task 4: World integration and backup
+## Task 3: Journal integration and backup
 
-**Description:** Compute weekly stats in the World, render the card, and include reviews in backups.
+**Description:** Load and save capsules in Journal and include the key in backups.
 
 **Acceptance criteria:**
-- [x] Card appears after week stats and before Journey
-- [x] Save updates the card immediately
-- [x] Current week review loads on mount
-- [x] `optima-weekly-reviews` is exported and validated on import
+- [x] Card appears after the daily thought
+- [x] Add, open, and delete update the card
+- [x] `optima-time-capsules` is exported and validated
+- [x] Existing Journal behavior is unchanged
 
 **Verification:**
 - [x] `npx tsc --noEmit`
 - [x] Export contains the key
 
-**Dependencies:** Tasks 1-3
+**Dependencies:** Tasks 1-2
 
 **Files likely touched:**
-- `src/components/World.tsx`
+- `src/components/Journal.tsx`
 - `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Small
 
-## Task 5: Documentation
+## Task 4: Documentation
 
-**Description:** Update README, Journey roadmap, and Weekly Review spec.
+**Description:** Update README, Journey roadmap, and Time Capsule spec.
 
 **Acceptance criteria:**
-- [x] README explains the review
-- [x] Daily Loop roadmap marks Weekly Review done
+- [x] README explains the feature and key
 - [x] Spec matches implementation
+- [x] No stale feature claims
 
 **Verification:**
 - [x] Markdown review
 
-**Dependencies:** Tasks 1-4
+**Dependencies:** Tasks 1-3
 
 **Files likely touched:**
 - `README.md`
 - `SPEC-journey-destinations.md`
-- `SPEC-weekly-review.md`
+- `SPEC-time-capsule.md`
 
 **Estimated scope:** Small
 
-## Task 6: Full verification
+## Task 5: Full verification
 
-**Description:** Run TypeScript, lint, the static build, and browser checks with seeded weeks.
+**Description:** Run TypeScript, lint, the static build, and browser checks for sealed, ready, opened, and deleted letters.
 
 **Acceptance criteria:**
-- [x] Card stats and comparison match seeds
-- [x] Save, reload, and edit work
-- [x] No duplicate week entries
-- [x] Backup includes reviews
+- [x] Sealed letter hides content
+- [x] Ready letter opens
+- [x] Opened letter persists
+- [x] Delete works
+- [x] Backup includes the key
 - [x] No overflow, hydration errors, or runtime exceptions
 - [x] Lint does not increase
 
@@ -126,7 +106,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-5
+**Dependencies:** Tasks 1-4
 
 **Files likely touched:**
 - None

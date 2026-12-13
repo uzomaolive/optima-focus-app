@@ -1,47 +1,45 @@
-# Implementation Plan: Weekly Review
+# Implementation Plan: Time Capsule
 
 ## Overview
 
-Add a Monday to Sunday review to the World. Derive the week's stats from existing data, save one review per week under `optima-weekly-reviews`, and show a card plus a reflection panel.
+Add sealed letters to the Journal. Letters are stored locally under one key, use 7, 30, or 90 day delays, hide their message until ready, and remain readable after opening.
 
 ## Architecture decisions
 
-- Monday to Sunday UTC, matching the app's date keys.
-- Stats are derived, not stored.
-- Reviews are stored as a small array keyed by `weekStart`.
-- Split session minutes across linked task projects for the top project.
-- Put the card in the World after the stats and before Journey.
-- Reuse the existing modal pattern.
-- Include the review key in backups and import validation.
+- Use one array key, `optima-time-capsules`.
+- Compute readiness from `unlockAt` at render time.
+- Do not render locked message content in the DOM.
+- Keep compose and list inside one modal.
+- Keep the card in the Journal right column.
+- Include the key in backups and import validation.
 
 ## Task list
 
 ### Phase 1: Data
 
-- [x] Task 1: Add week range and weekly stats helpers
-- [x] Task 2: Add weekly review load, save, and upsert helpers
+- [x] Task 1: Add capsule storage and readiness helpers
 
 ### Checkpoint: Data
 
 - [x] TypeScript passes
-- [x] Seeded stats match the week
-- [x] Saving the same week replaces, not duplicates
+- [x] Sealed and ready states are correct
+- [x] Reload keeps letters
 
 ### Phase 2: UI
 
-- [x] Task 3: Add the Weekly Review card and panel
-- [x] Task 4: Integrate into World and backups
+- [x] Task 2: Add Time Capsule card and panel
+- [x] Task 3: Integrate into Journal and backups
 
 ### Checkpoint: UI
 
-- [x] Card shows week stats
-- [x] Panel saves and edits
-- [x] Reload keeps the review
+- [x] Compose, seal, open, and delete work
+- [x] Locked messages are not in the DOM
+- [x] Card shows counts
 
 ### Phase 3: Finish
 
-- [x] Task 5: README and spec updates
-- [x] Task 6: Full browser verification and PR
+- [x] Task 4: README, Journey roadmap, and spec updates
+- [x] Task 5: Full browser verification and PR
 
 ### Checkpoint: Complete
 
@@ -53,12 +51,12 @@ Add a Monday to Sunday review to the World. Derive the week's stats from existin
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Wrong week boundary | Stats look off | Monday UTC helper with tests |
-| Duplicate reviews | Card shows stale data | Upsert by weekStart |
-| Project split double counts | Top project wrong | Split each session's minutes across its linked projects |
-| Panel cramped on mobile | Hard to reflect | Single column, scrollable panel |
-| Backup misses reviews | Data loss | Add the key to backup and import validation |
+| Locked message leaks in DOM | Privacy break | Render content only when opened |
+| Timezone changes date early | Wrong unlock | Use absolute ISO timestamps |
+| Duplicate or invalid data | Broken list | Validate and filter storage |
+| Panel cramped | Hard to compose | Single column and scrollable |
+| Backup misses letters | Data loss | Add the key to backup validation |
 
 ## Open questions
 
-None blocking. Assumptions: only the current week is editable, previous week stats are read-only, and priorities are one multiline field.
+None blocking. Assumptions: title is optional, no notifications, and opened letters stay in the list.
