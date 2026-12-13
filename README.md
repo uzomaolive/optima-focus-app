@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Your Little World: a room with a plant that grows from your focus minutes
 - Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
 - Journey with chapters, goals, and eight destination postcards
-- Virtual Study Companion: Momo studies with you and celebrates finished sessions
+- Virtual Focus Companion: Momo focuses with you, names the linked task, and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
 - GitHub-style focus heatmap for the last year
@@ -30,6 +30,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Wall clock timer that catches up after computer sleep or a suspended tab
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
+- Focus stack: linked tasks move to the top together when a session starts
 - Drag tasks to reorder them, saved across reloads
 - Task list with priorities, estimates, and completion tracking
 - Recurring tasks for daily, weekly, and selected days
@@ -50,7 +51,9 @@ The World tab turns your focus history into a room. The plant grows through six 
 
 Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap. The heatmap scrolls sideways on small screens.
 
-Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo reads along with you. During breaks, Momo relaxes with a mug. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
+Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo focuses with you and names the linked task when there is one. During breaks, Momo is on a break with you. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
+
+Starting or resuming a session moves the linked tasks to the top of the task list. If two or more are linked, they sit together under a **Focus stack** label with a count. The order is saved with the task list, and dragging still works.
 
 ## Room Decor and Seasons
 

@@ -7,6 +7,7 @@ Make the timer usable for real work sessions: several tasks can share one focus 
 User stories:
 
 - As a user, I can link cooking and cleaning to one focus session and both tasks progress when the session ends.
+- As a user, my linked tasks move to the top together when I start, so the focus stack is easy to see.
 - As a user, I can drag tasks into the order I want and the order survives a reload.
 - As a user, I can edit focus, short break, and long break minutes in settings, exactly as the app does today.
 - As a user, I can see what I completed each day and export my records.
@@ -71,6 +72,9 @@ Build order: timer-visual, parallel-focus, task-order, session-log.
 - `activeTaskIds: string[]` replaces the single active task.
 - Clicking the link control on a task adds or removes it from the current session.
 - Linked tasks are highlighted.
+- Starting or resuming a session moves linked tasks to the top of the task list, preserving their relative order.
+- When two or more linked tasks are at the top, a Focus stack label shows the count.
+- The focus stack order is saved with the task list. Dragging still works.
 - Task linking is disabled while the timer is running. A hint explains why.
 - Completing a focus session adds one pomodoro to every linked task.
 - The daily session count increases once per completed session, not once per linked task.
@@ -113,6 +117,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log.
 - Headless browser verification at 390 x 844 and 1280 x 900 for:
   - timer countdown, pause, skip without credit
   - linking two tasks and completion credit
+  - linked tasks moving to the top on start, with a Focus stack label for two or more
   - drag reorder and reload persistence
   - settings edit updates focus, short break, and long break
   - session record rendering
@@ -128,6 +133,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log.
 ## Success Criteria
 
 - Two linked tasks each gain one pomodoro from a single completed session, and the day records one session containing both titles.
+- Starting a session moves the linked tasks to the top. Two or more are grouped under a Focus stack label.
 - Dragging changes order, and the order is the same after reload.
 - Editing focus, short break, and long break in settings changes the idle timer and persists after reload.
 - A completed session appears in Insights with its time range, duration, and tasks.

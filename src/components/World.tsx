@@ -82,7 +82,7 @@ export default function World({
     ? 'celebrating'
     : timerState.active
       ? timerState.mode === 'focus'
-        ? 'studying'
+        ? 'focusing'
         : 'break'
       : 'idle';
 
