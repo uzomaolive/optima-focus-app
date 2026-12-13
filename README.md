@@ -36,6 +36,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Session recap with focused minutes, linked tasks, and a short encouragement
 - Completed tasks grouped at the bottom of the task list
 - Task focus time: completed tasks record how many focused minutes they took
+- Subtasks with progress, add, complete, and remove controls
 - Unfinished scheduled tasks roll over to today
 - Drag tasks to reorder them, saved across reloads
 - Task list with priorities, estimates, and completion tracking
@@ -102,6 +103,12 @@ New badges are marked seen when you close the cabinet. The seen ids are saved un
 When you tick a task done, the app records the focused minutes behind it. It adds the minutes from earlier sessions where the task was linked to the elapsed time of the current focus session. The total appears on the completed task and in the Insights completed task list.
 
 Pauses do not add wall-clock time; only the focus timer's elapsed time counts. With Parallel Focus, a shared focus block can count toward each linked task. A task completed with no linked focus shows no time. The value lives inside the existing task and history records, so there is no new storage key.
+
+## Subtasks
+
+A task can hold a checklist of smaller steps. The task card shows progress such as `2/3 steps`; expand it to add, complete, or remove steps. Completing the parent task marks every step complete. Recurring task copies keep the steps but reset them to incomplete with new ids.
+
+Steps stop their clicks from changing the task selection. They live inside `optima-tasks`, so there is no new storage key.
 
 ## Task Rollover
 
