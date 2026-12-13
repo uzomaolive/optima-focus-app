@@ -9,7 +9,7 @@ import CompanionAvatar, {
 } from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import PhoneNotifications from '@/components/PhoneNotifications';
-import { formatMinutes } from '@/lib/focusData';
+import { dayKey, formatMinutes, loadTasks, rollOverTasks } from '@/lib/focusData';
 import { publishTimerState } from '@/lib/timerState';
 import { clearActiveSession, loadActiveSession, saveActiveSession } from '@/lib/activeSession';
 import {
@@ -151,17 +151,7 @@ const WEEKDAY_OPTIONS = [
   { label: 'Sat', value: 6 },
 ];
 
-const initializeTasks = (): Task[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const saved = localStorage.getItem('optima-tasks');
-    const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    console.error('Failed to load tasks:', e);
-    return [];
-  }
-};
+const initializeTasks = (): Task[] => loadTasks() as Task[];
 
 type Settings = { focus: number; short: number; long: number };
 
@@ -257,6 +247,7 @@ export default function Pomodoro() {
   const hiddenStartedAtRef = useRef<number | null>(null);
   const celebrationTimerRef = useRef<NodeJS.Timeout | null>(null);
   const restoredRef = useRef(false);
+  const taskDayRef = useRef(dayKey());
   const recordInterruptionRef = useRef<
     (type: InterruptionType, options?: { durationMinutes?: number }) => void
   >(() => {});
@@ -286,6 +277,22 @@ export default function Pomodoro() {
     window.addEventListener('optima:tasks-changed', reloadTasks);
     return () => window.removeEventListener('optima:tasks-changed', reloadTasks);
   }, []);
+
+  // Roll unfinished scheduled tasks forward when the date changes.
+  useEffect(() => {
+    if (!hydrated) return;
+
+    const checkDay = () => {
+      const today = dayKey();
+      if (taskDayRef.current === today) return;
+      taskDayRef.current = today;
+      setTasks(prev => rollOverTasks(prev, today));
+    };
+
+    checkDay();
+    const interval = window.setInterval(checkDay, 60000);
+    return () => window.clearInterval(interval);
+  }, [hydrated]);
 
   // Request notification permissions on mount
   useEffect(() => {

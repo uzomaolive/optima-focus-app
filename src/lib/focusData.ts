@@ -21,6 +21,13 @@ export type TaskRecord = {
   project?: string;
   scheduledDate?: string;
   completed?: boolean;
+  reminderSent?: boolean;
+};
+
+export type RolloverTask = {
+  scheduledDate?: string;
+  completed?: boolean;
+  reminderSent?: boolean;
 };
 
 export const FALLBACK_FOCUS_MINUTES = 25;
@@ -51,6 +58,22 @@ export const focusMinutesFor = (
     }, 0);
   }
   return (entry.pomosCount ?? 0) * fallbackMinutes;
+};
+
+export const rollOverTasks = <T extends RolloverTask>(
+  tasks: T[],
+  today = dayKey(),
+): T[] => {
+  let changed = false;
+  const rolled = tasks.map((task) => {
+    if (!task.completed && task.scheduledDate && task.scheduledDate < today) {
+      changed = true;
+      return { ...task, scheduledDate: today, reminderSent: false };
+    }
+    return task;
+  });
+
+  return changed ? rolled : tasks;
 };
 
 export const loadHistory = (): HistoryEntry[] => {
@@ -89,7 +112,16 @@ export const loadTasks = (): TaskRecord[] => {
   try {
     const saved = localStorage.getItem('optima-tasks');
     const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const tasks: TaskRecord[] = Array.isArray(parsed) ? parsed : [];
+    const rolled = rollOverTasks(tasks);
+    if (rolled !== tasks) {
+      try {
+        localStorage.setItem('optima-tasks', JSON.stringify(rolled));
+      } catch (saveError) {
+        console.error('Failed to save rolled-over tasks:', saveError);
+      }
+    }
+    return rolled;
   } catch (error) {
     console.error('Failed to load tasks:', error);
     return [];

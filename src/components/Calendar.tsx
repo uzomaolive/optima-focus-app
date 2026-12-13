@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, CheckCircle, Circle, Trash2, Plus, X, Calendar as CalendarIcon, Clock, Flag, Copy, Layout } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { notifyTasksChanged } from '@/lib/focusData';
+import { loadTasks, notifyTasksChanged } from '@/lib/focusData';
 
 type RepeatType = 'none' | 'daily' | 'weekly' | 'specific';
 
@@ -61,16 +61,7 @@ const WEEKDAY_OPTIONS = [
   { label: 'Sat', value: 6 },
 ];
 
-const initializeTasks = (): Task[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const saved = localStorage.getItem('optima-tasks');
-    return saved ? JSON.parse(saved) : [];
-  } catch (e) {
-    console.error('Failed to load tasks:', e);
-    return [];
-  }
-};
+const initializeTasks = (): Task[] => loadTasks() as Task[];
 
 const initializeProjectGoals = (): Record<string, number> => {
   if (typeof window === 'undefined') return {};
