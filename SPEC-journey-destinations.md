@@ -88,5 +88,5 @@ The card shows the next three incomplete goals, sorted by a curated order. When 
 ## Next Features
 
 1. Achievement Cabinet. Done. See `SPEC-achievement-cabinet.md`.
-2. Daily Loop: Morning Setup done in `SPEC-morning-setup.md`; Session Recap done in `SPEC-session-recap.md`; Weekly Review.
+2. Daily Loop: Morning Setup done in `SPEC-morning-setup.md`; Session Recap done in `SPEC-session-recap.md`; Weekly Review done in `SPEC-weekly-review.md`.
 3. Utility and Portfolio: PWA, calendar time blocks, export formats, share cards.
