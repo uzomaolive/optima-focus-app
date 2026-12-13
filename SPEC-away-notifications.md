@@ -76,6 +76,12 @@ On load:
 
 When the tab becomes visible again, the app compares the saved end time with the clock. If the session ended while the tab was suspended, it finalizes the session at the saved end time. If time remains, it resets the countdown to the saved remaining time.
 
+### Sleep and suspended timers
+
+The timer uses a wall clock deadline, not a decrementing counter. The deadline is stored in memory on start, resume, and restore. Each tick computes the remaining seconds from the deadline.
+
+When the computer sleeps, the tick is delayed, then catches up on wake. If the deadline has passed, the session completes once at the scheduled end time, not at the wake time. An overdue completion of more than five seconds uses the away check-in. Pausing clears the deadline, resuming sets a new one, and reset or completion clears it. This does not depend on a visibility event.
+
 ## Session check-in
 
 A focus session that ends naturally creates a check-in with these choices:
@@ -138,6 +144,10 @@ Session outcomes are stored inside the existing `optima-history` session records
 - [x] A reload after a session ended records the session and restores the check-in.
 - [x] A running session restores after a reload.
 - [x] The linked task is restored with the pending check-in.
+- [x] A simulated 2 minute sleep advances the countdown by 2 minutes.
+- [x] A simulated sleep past the end records one session at the scheduled end and shows the away check-in.
+- [x] Pause holds the countdown; resume continues from the remaining time.
+- [x] A late tick does not record the session twice.
 - [x] Outcomes appear in the Insights session list.
 - [x] No layout overflow and no hydration errors.
 
@@ -145,6 +155,7 @@ Session outcomes are stored inside the existing `optima-history` session records
 
 - TypeScript passes.
 - Static build passes with `NEXT_PUBLIC_BASE_PATH=/optima-focus-app`.
-- Lint stays at the existing 8 problems.
+- Lint has no new problems. The current baseline is 7 problems (3 errors, 4 warnings).
 - Browser pass at 390px and 1280px: setup, schedule, pause, resume, completion, reload restore, check-in answer, and check-in skip.
+- Sleep simulation at 390px: a 2 minute clock jump, a jump past the deadline, pause hold, resume, normal completion, and no duplicate session.
 - ntfy requests are mocked in the browser test to inspect the URL, method, headers, and body without sending real test messages.

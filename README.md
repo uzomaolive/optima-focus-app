@@ -27,6 +27,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Session check-in when a focus session ends, plus restore after a reload or away time
 - Sound Studio with rain, wind, fireplace, and waves mixed locally
 - Pomodoro timer with work, short break, and long break sessions
+- Wall clock timer that catches up after computer sleep or a suspended tab
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
 - Drag tasks to reorder them, saved across reloads
@@ -92,6 +93,8 @@ The bell next to the timer opens phone notifications. Press **Set up phone notif
 Reminders are scheduled when a focus or break session starts, rescheduled when you resume, and cancelled when you pause, skip, reset, or change the timer. They are delivered by ntfy.sh even if the browser is closed. The app needs no backend, and the topic is generated locally. When phone reminders are on, the in-app browser notification is skipped to avoid duplicates; the chime and check-in still run.
 
 A running session is saved under `optima-active-session`. If you reload or reopen the app while the session is still running, the timer resumes from the saved end time. If it has already ended, the session is recorded, the linked task is credited once, and a check-in asks what you did next. The same check-in appears when a focus session ends while you are away. The check-in also survives a reload under `optima-pending-review`, so it is still there when you come back. Answers are stored on the session and shown in Insights.
+
+The countdown follows the clock, not a tick counter. If the computer sleeps or the tab is suspended, the next tick catches up. A session that ended during sleep is recorded at its scheduled end and opens the check-in, not at the moment the screen wakes.
 
 If phone reminders are off, the browser notification still appears when a session ends and the browser is open. The check-in choices are **Kept going**, **Next task**, **Took a break**, **Pulled away**, and **Done for now**. They describe what happened after the session, separate from interruption reasons.
 

@@ -247,6 +247,7 @@ export default function Pomodoro() {
   const [sessionReview, setSessionReview] = useState<SessionReview | null>(null);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const deadlineRef = useRef<number | null>(null);
   const reminderIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const sessionStartedAtRef = useRef<string | null>(null);
   const draggingRef = useRef(false);
@@ -426,6 +427,7 @@ export default function Pomodoro() {
     const now = Date.now();
 
     if (endsAtMs > now) {
+      deadlineRef.current = endsAtMs;
       setMode(stored.mode);
       setTimeLeft(Math.max(1, Math.ceil((endsAtMs - now) / 1000)));
       setActiveTaskIds(stored.taskIds);
@@ -858,16 +860,51 @@ export default function Pomodoro() {
   }, [mode, timeLeft, activeTaskIds, tasks]);
 
   // Timer Logic
+  // Derive the countdown from a wall-clock deadline. A sleep or a suspended
+  // tab delays the next tick, but the tick then catches up instead of
+  // resuming from a stale counter.
   useEffect(() => {
-    if (isActive && timeLeft > 0) {
-      timerRef.current = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
-    } else if (timeLeft === 0) {
-      handleTimerComplete();
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
+    if (!isActive) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      return;
     }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [isActive, timeLeft]);
+
+    const tick = () => {
+      const deadline = deadlineRef.current;
+      if (deadline === null) return;
+
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setTimeLeft(remaining);
+
+      if (remaining > 0) return;
+
+      deadlineRef.current = null;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+
+      const overdueMs = Date.now() - deadline;
+      completeTimerRef.current(
+        true,
+        overdueMs > 5000 ? 'restored' : 'completion',
+        new Date(deadline).toISOString(),
+      );
+    };
+
+    tick();
+    timerRef.current = setInterval(tick, 1000);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [isActive]);
 
   const handleTimerComplete = (
     completed: boolean = true,
@@ -875,6 +912,7 @@ export default function Pomodoro() {
     endedAtOverride?: string,
   ) => {
     setIsActive(false);
+    deadlineRef.current = null;
     clearActiveSession();
 
     if (mode === 'focus' && completed) {
@@ -1010,11 +1048,13 @@ export default function Pomodoro() {
 
   const persistActiveSession = (sessionMode: Mode, seconds: number) => {
     const startedAt = sessionStartedAtRef.current ?? new Date().toISOString();
+    const endsAtMs = Date.now() + seconds * 1000;
     sessionStartedAtRef.current = startedAt;
+    deadlineRef.current = endsAtMs;
     saveActiveSession({
       mode: sessionMode,
       startedAt,
-      endsAt: new Date(Date.now() + seconds * 1000).toISOString(),
+      endsAt: new Date(endsAtMs).toISOString(),
       taskIds: [...activeTaskIds],
       taskTitles: linkedTaskTitles(),
       minutes: settings[sessionMode],
@@ -1049,6 +1089,7 @@ export default function Pomodoro() {
       if (mode === 'focus') recordInterruption('pause');
       clearActiveSession();
       cancelPhoneReminder();
+      deadlineRef.current = null;
       setIsActive(false);
       return;
     }
@@ -1068,6 +1109,7 @@ export default function Pomodoro() {
 
   const resetTimer = (newMode: Mode, keepReminder = false) => {
     setIsActive(false);
+    deadlineRef.current = null;
     sessionStartedAtRef.current = null;
     clearActiveSession();
     if (!keepReminder) cancelPhoneReminder();
@@ -1901,6 +1943,9 @@ export default function Pomodoro() {
                 onClick={() => {
                   clearActiveSession();
                   cancelPhoneReminder();
+                  deadlineRef.current = isActive
+                    ? Date.now() + settings[mode] * 60 * 1000
+                    : null;
                   setTimeLeft(settings[mode] * 60);
                   setIsSettingsOpen(false);
                 }}
