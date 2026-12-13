@@ -1,45 +1,43 @@
-# Implementation Plan: Achievement Cabinet
+# Implementation Plan: Task Focus Time
 
 ## Overview
 
-Add a derived badge collection to the World. The cabinet card previews the collection, and a panel shows 21 badges, progress, the next badge, category filters, and a one-time new-badge signal. No progress data is duplicated; only seen badge ids are stored.
+Record focused minutes when a task is marked complete. Prior linked session minutes are summed from history, and the current focus session's elapsed minutes are added when the task is completed mid-session. The total is stored on the task and completed task record, then shown on the task card and in Insights.
 
 ## Architecture decisions
 
-- Achievements are computed from existing history, journal, decor, and journey data. No achievement progress is persisted.
-- A single `optima-achievements` key stores seen ids for the new-badge signal. It is included in backups.
-- The cabinet card lives in the World after the room scene. The panel follows the decor and journey modal pattern.
-- Free decor items count toward the room badges, so the starting room collection is 4 of 16.
-- When no badges are earned, the next badge is First Step. After that, it is the locked badge with the highest progress ratio.
-- No new dependencies. Icons come from the existing lucide set.
+- Store `focusedMinutes` inside existing task and history records. No new storage key.
+- Derive prior time from session records where the task was linked.
+- Use the timer's remaining focus time for the current partial session, not wall-clock time.
+- Keep session minutes and lifetime focus totals unchanged.
+- Leave the field undefined when there is no focus time.
 
 ## Task list
 
 ### Phase 1: Data
 
-- [x] Task 1: Achievement definitions, stats, evaluation, and seen storage
-- [x] Task 2: Backup and import support for the seen key
+- [x] Task 1: Add focusedMinutes fields and the completion calculation
+- [x] Task 2: Reset focusedMinutes on recurring task copies
 
 ### Checkpoint: Data
 
 - [x] TypeScript passes
-- [x] Seen state round-trips through export and import
-- [x] Badge values match seeded history
+- [x] Seeded 25 prior minutes plus 10 current minutes records 35
+- [x] No focused time is recorded for a task with no linked sessions
 
 ### Phase 2: UI
 
-- [x] Task 3: Achievement card and cabinet panel
-- [x] Task 4: World integration and new-badge acknowledgment
+- [x] Task 3: Show focused time on the completed task card
+- [x] Task 4: Show focused time in the Insights completed task list
 
 ### Checkpoint: UI
 
-- [x] Card and panel render with empty and seeded data
-- [x] Category filters, next badge, and progress work
-- [x] Mobile and desktop layouts have no overflow
+- [x] Task card and Insights match the stored value
+- [x] Old records without the field render unchanged
 
 ### Phase 3: Finish
 
-- [x] Task 5: README and spec updates
+- [x] Task 5: README and focus workflow spec updates
 - [x] Task 6: Full browser verification and PR
 
 ### Checkpoint: Complete
@@ -52,12 +50,12 @@ Add a derived badge collection to the World. The cabinet card previews the colle
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Derived counts disagree with existing stats | Badges look wrong | Build one stats helper and test against seeded history |
-| Free decor counted differently | Room badge progress starts wrong | Use the existing `isUnlocked` rules and count free items |
-| New count shows every earned badge on first visit | User sees a large number | This is intentional for the first reveal; closing marks seen |
-| Panel grid is cramped on mobile | Hard to read | Single column on small screens, two columns from `sm` |
-| Backup import accepts malformed seen data | New count breaks | Validate object shape and sanitize ids |
+| Paused time counted as focus time | Task time too high | Use timer remaining seconds, not wall clock |
+| Prior sessions double counted | Task time too high | Sum session minutes once by task id |
+| Parallel tasks overlap | Totals exceed session time | Document the shared focus block model |
+| Recurring task inherits time | New task starts with old total | Explicitly clear `focusedMinutes` |
+| Old records break UI | Insights errors | Treat the field as optional |
 
 ## Open questions
 
-None blocking. Assumptions: 21 badges, seen state marked on panel close, no toast or sound, no achievement dates.
+None blocking. Assumptions: whole-minute rounding, read-only focused time, no per-task timer.
