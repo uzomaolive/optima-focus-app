@@ -1,45 +1,47 @@
-# Implementation Plan: Session Recap
+# Implementation Plan: Weekly Review
 
 ## Overview
 
-Show a short, animated summary after each completed focus session. It uses ephemeral React state, not storage, and stays separate from the existing quick check-in.
+Add a Monday to Sunday review to the World. Derive the week's stats from existing data, save one review per week under `optima-weekly-reviews`, and show a card plus a reflection panel.
 
 ## Architecture decisions
 
-- Keep the recap in component state. No new storage key.
-- Set it in the focus completion path for natural, hidden-tab, and restored active sessions.
-- Clear it when any new session starts or when dismissed.
-- Do not create it for skips or breaks.
-- Render it above the quick check-in and mode tabs inside the timer card.
-- Do not change the quick check-in visibility rule.
+- Monday to Sunday UTC, matching the app's date keys.
+- Stats are derived, not stored.
+- Reviews are stored as a small array keyed by `weekStart`.
+- Split session minutes across linked task projects for the top project.
+- Put the card in the World after the stats and before Journey.
+- Reuse the existing modal pattern.
+- Include the review key in backups and import validation.
 
 ## Task list
 
-### Phase 1: State
+### Phase 1: Data
 
-- [x] Task 1: Add the SessionRecap type and state
-- [x] Task 2: Set the recap on focus completion and clear it on new sessions
+- [x] Task 1: Add week range and weekly stats helpers
+- [x] Task 2: Add weekly review load, save, and upsert helpers
 
-### Checkpoint: State
+### Checkpoint: Data
 
 - [x] TypeScript passes
-- [x] Focus completion sets a recap
-- [x] Starting a session clears it
+- [x] Seeded stats match the week
+- [x] Saving the same week replaces, not duplicates
 
 ### Phase 2: UI
 
-- [x] Task 3: Add the animated recap card with minutes, tasks, and dismiss
+- [x] Task 3: Add the Weekly Review card and panel
+- [x] Task 4: Integrate into World and backups
 
 ### Checkpoint: UI
 
-- [x] Recap shows with a task selected
-- [x] Recap and check-in both show for a task-free session
-- [x] Dismiss works
+- [x] Card shows week stats
+- [x] Panel saves and edits
+- [x] Reload keeps the review
 
 ### Phase 3: Finish
 
-- [x] Task 4: README and spec updates
-- [x] Task 5: Full browser verification and PR
+- [x] Task 5: README and spec updates
+- [x] Task 6: Full browser verification and PR
 
 ### Checkpoint: Complete
 
@@ -51,12 +53,12 @@ Show a short, animated summary after each completed focus session. It uses ephem
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Recap becomes another prompt | Duplicates check-in | No choices, no required action |
-| Recap appears for skips or breaks | Wrong summary | Set only in the completed focus path |
-| Recap survives into the next session | Clutter | Clear on every start |
-| Recap creates storage cost | Scalability concern | Ephemeral state only |
-| Quick check-in changes accidentally | Regression | Keep the existing guard untouched |
+| Wrong week boundary | Stats look off | Monday UTC helper with tests |
+| Duplicate reviews | Card shows stale data | Upsert by weekStart |
+| Project split double counts | Top project wrong | Split each session's minutes across its linked projects |
+| Panel cramped on mobile | Hard to reflect | Single column, scrollable panel |
+| Backup misses reviews | Data loss | Add the key to backup and import validation |
 
 ## Open questions
 
-None blocking. Assumptions: the recap is not persisted, the quick check-in still handles outcomes, and the card can coexist with the check-in for task-free sessions.
+None blocking. Assumptions: only the current week is editable, previous week stats are read-only, and priorities are one multiline field.

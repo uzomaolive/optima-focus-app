@@ -1,101 +1,122 @@
-# Task List: Session Recap
+# Task List: Weekly Review
 
-## Task 1: Add SessionRecap state
+## Task 1: Week helpers and weekly stats
 
-**Description:** Add the ephemeral recap type and state.
+**Description:** Add Monday to Sunday range helpers and derive focus, sessions, tasks, active days, interruptions, top project, best day, and previous week minutes.
 
 **Acceptance criteria:**
-- [x] Contains id, minutes, task titles, and ended time
-- [x] Initial state is null
-- [x] No storage key
+- [x] Week starts Monday and ends Sunday
+- [x] Stats use existing history, tasks, and interruptions
+- [x] Session minutes split across linked task projects
+- [x] Previous week minutes are available
+- [x] Invalid dates are ignored
 
 **Verification:**
 - [x] `npx tsc --noEmit`
+- [x] Seeded week matches expected stats
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
+- `src/lib/weeklyReview.ts`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 2: Set and clear the recap
+## Task 2: Review storage
 
-**Description:** Set the recap on focus completion and clear it when a new session starts or it is dismissed.
+**Description:** Load, save, and upsert weekly reviews by week start.
 
 **Acceptance criteria:**
-- [x] Natural, hidden-tab, and restored active focus completion sets it
-- [x] Skipped sessions do not set it
-- [x] Break completion does not set it
-- [x] Starting any session clears it
-- [x] Dismiss clears it
+- [x] Array shape is validated
+- [x] Saving the same week replaces the entry
+- [x] New weeks append
+- [x] Data is stored under `optima-weekly-reviews`
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Browser check of completion and start
+- [x] Reload keeps the review
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
+- `src/lib/weeklyReview.ts`
 
 **Estimated scope:** Small
 
-## Task 3: Recap card
+## Task 3: Weekly Review card and panel
 
-**Description:** Add the animated card with minutes, tasks, encouragement, and dismiss.
+**Description:** Add the World card and reflection modal with stats and four fields.
 
 **Acceptance criteria:**
-- [x] Sparkle icon and Session recap label
-- [x] Focused minutes and task titles
-- [x] Unlinked focus copy when no task
-- [x] Dismiss button has an accessible label
-- [x] Accent-soft styling matches the timer
-- [x] Card sits above the quick check-in and mode tabs
+- [x] Card shows week range and stats
+- [x] Panel shows the stats grid
+- [x] Four fields save
+- [x] Saved card shows summary and Edit
+- [x] Escape, close, and backdrop work
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Screenshot at 390px
+- [x] Browser check at 390px
 
 **Dependencies:** Tasks 1-2
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
+- `src/components/WeeklyReview.tsx`
 
-**Estimated scope:** Small
+**Estimated scope:** Medium
 
-## Task 4: Documentation
+## Task 4: World integration and backup
 
-**Description:** Add the Session Recap spec and README notes, and update the Journey roadmap.
+**Description:** Compute weekly stats in the World, render the card, and include reviews in backups.
 
 **Acceptance criteria:**
-- [x] README explains the recap
-- [x] Journey roadmap marks Session Recap done
-- [x] Spec matches the implementation
+- [x] Card appears after week stats and before Journey
+- [x] Save updates the card immediately
+- [x] Current week review loads on mount
+- [x] `optima-weekly-reviews` is exported and validated on import
 
 **Verification:**
-- [x] Markdown review
+- [x] `npx tsc --noEmit`
+- [x] Export contains the key
 
 **Dependencies:** Tasks 1-3
 
 **Files likely touched:**
-- `README.md`
-- `SPEC-journey-destinations.md`
-- `SPEC-session-recap.md`
+- `src/components/World.tsx`
+- `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Small
 
-## Task 5: Full verification
+## Task 5: Documentation
 
-**Description:** Run TypeScript, lint, the static build, and browser checks for recap and check-in combinations.
+**Description:** Update README, Journey roadmap, and Weekly Review spec.
 
 **Acceptance criteria:**
-- [x] Task completion shows recap and hides check-in
-- [x] Task-free completion shows both
-- [x] Dismiss works
-- [x] New sessions clear the recap
-- [x] Skip and break completion show none
-- [x] Reload loses the recap
+- [x] README explains the review
+- [x] Daily Loop roadmap marks Weekly Review done
+- [x] Spec matches implementation
+
+**Verification:**
+- [x] Markdown review
+
+**Dependencies:** Tasks 1-4
+
+**Files likely touched:**
+- `README.md`
+- `SPEC-journey-destinations.md`
+- `SPEC-weekly-review.md`
+
+**Estimated scope:** Small
+
+## Task 6: Full verification
+
+**Description:** Run TypeScript, lint, the static build, and browser checks with seeded weeks.
+
+**Acceptance criteria:**
+- [x] Card stats and comparison match seeds
+- [x] Save, reload, and edit work
+- [x] No duplicate week entries
+- [x] Backup includes reviews
 - [x] No overflow, hydration errors, or runtime exceptions
 - [x] Lint does not increase
 
@@ -105,7 +126,7 @@
 - [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
 - [x] Full browser pass
 
-**Dependencies:** Tasks 1-4
+**Dependencies:** Tasks 1-5
 
 **Files likely touched:**
 - None

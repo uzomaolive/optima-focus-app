@@ -6,6 +6,7 @@ import Dashboard from '@/components/Dashboard';
 import DecorPanel from '@/components/DecorPanel';
 import { AchievementCard, AchievementPanel } from '@/components/AchievementCabinet';
 import { JourneyCard, JourneyPanel } from '@/components/Journey';
+import { WeeklyReviewCard, WeeklyReviewPanel } from '@/components/WeeklyReview';
 import CompanionAvatar from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import { loadInterruptions } from '@/lib/interruptions';
@@ -36,6 +37,15 @@ import {
   loadSeenAchievements,
   saveSeenAchievements,
 } from '@/lib/achievements';
+import {
+  buildWeeklyStats,
+  findWeeklyReview,
+  loadWeeklyReviews,
+  saveWeeklyReviews,
+  upsertWeeklyReview,
+  weekStartKey,
+} from '@/lib/weeklyReview';
+import type { WeeklyReview } from '@/lib/weeklyReview';
 
 type WeekDay = {
   key: string;
@@ -75,6 +85,10 @@ export default function World({
   const [decorOpen, setDecorOpen] = useState(false);
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [cabinetOpen, setCabinetOpen] = useState(false);
+  const [weeklyOpen, setWeeklyOpen] = useState(false);
+  const [weeklyReviews, setWeeklyReviews] = useState<WeeklyReview[]>(() =>
+    loadWeeklyReviews(),
+  );
   const [seenAchievements, setSeenAchievements] = useState<string[]>(() =>
     loadSeenAchievements(),
   );
@@ -155,6 +169,23 @@ export default function World({
     setSeenAchievements(nextSeen);
     saveSeenAchievements(nextSeen);
     setCabinetOpen(false);
+  };
+
+  const currentWeekStart = weekStartKey();
+  const weeklyStats = buildWeeklyStats({
+    history,
+    tasks,
+    focusMinutes: focus,
+    interruptions,
+    weekStart: currentWeekStart,
+  });
+  const weeklyReview = findWeeklyReview(weeklyReviews, currentWeekStart);
+
+  const saveWeeklyReview = (review: WeeklyReview) => {
+    const next = upsertWeeklyReview(weeklyReviews, review);
+    setWeeklyReviews(next);
+    saveWeeklyReviews(next);
+    setWeeklyOpen(false);
   };
 
   let stageIndex = 0;
@@ -278,6 +309,12 @@ export default function World({
           />
         </section>
 
+        <WeeklyReviewCard
+          stats={weeklyStats}
+          review={weeklyReview}
+          onOpen={() => setWeeklyOpen(true)}
+        />
+
         <JourneyCard stats={journeyStats} onOpen={() => setJourneyOpen(true)} />
 
         <Dashboard
@@ -298,6 +335,15 @@ export default function World({
 
         {journeyOpen && (
           <JourneyPanel stats={journeyStats} onClose={() => setJourneyOpen(false)} />
+        )}
+
+        {weeklyOpen && (
+          <WeeklyReviewPanel
+            stats={weeklyStats}
+            review={weeklyReview}
+            onSave={saveWeeklyReview}
+            onClose={() => setWeeklyOpen(false)}
+          />
         )}
 
         {cabinetOpen && (

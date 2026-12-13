@@ -34,6 +34,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Focus stack: linked tasks move to the top together when a session starts
 - Morning Setup: choose up to three tasks, set an intention, and start the first focus
 - Session recap with focused minutes, linked tasks, and a short encouragement
+- Weekly review with focus stats, wins, adjustments, and next week priorities
 - Completed tasks grouped at the bottom of the task list
 - Task focus time: completed tasks record how many focused minutes they took
 - Unfinished scheduled tasks roll over to today
@@ -89,6 +90,12 @@ Completed tasks collect at the bottom of the main task list with a Completed lab
 
 After a focus session, a small recap card shows the focus minutes, linked tasks, and a short encouragement. It is passive, not a check-in, and can be dismissed. Starting a new focus or break clears it. The recap is not stored, so a reload does not bring it back; the session remains in Insights.
 
+## Weekly Review
+
+The World shows a Weekly Review card for the current Monday to Sunday. It shows focus time, sessions, completed tasks, active days, interruptions, top project, best day, and the difference from last week.
+
+Open the card to save what went well, what should carry forward, one change for next week, and the next week's top priorities. The current week can be edited. Reviews are stored under `optima-weekly-reviews` and included in backups.
+
 ## Achievement Cabinet
 
 The World has an Achievement Cabinet under the room. The card shows how many of the 21 badges you have earned, the next badge, and a shelf preview. Open the cabinet for the full collection, category filters, progress on locked badges, and new tags.
@@ -141,7 +148,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, and morning plan. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, and weekly reviews. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

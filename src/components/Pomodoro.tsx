@@ -144,6 +144,7 @@ const BACKUP_KEYS = [
   'optima-phone-notifications',
   'optima-achievements',
   'optima-morning',
+  'optima-weekly-reviews',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -709,6 +710,13 @@ export default function Pomodoro() {
           (typeof morningPlan !== 'object' || morningPlan === null)
         ) {
           throw new Error('The morning plan data in this backup is invalid.');
+        }
+        const weeklyReviews = payload.data['optima-weekly-reviews'];
+        if (
+          weeklyReviews !== undefined &&
+          (typeof weeklyReviews !== 'object' || weeklyReviews === null)
+        ) {
+          throw new Error('The weekly review data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
