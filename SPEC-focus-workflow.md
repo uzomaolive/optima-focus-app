@@ -51,8 +51,9 @@ tasks/                  Plan and task checklist
 | task-order | Drag to reorder tasks, persisted in task order | none |
 | session-log | Session records in history, Insights list, JSON export and import | parallel-focus |
 | task-time | Record focused minutes when a task completes | parallel-focus, session-log |
+| task-rollover | Move incomplete past scheduled tasks to today | task-order |
 
-Build order: timer-visual, parallel-focus, task-order, session-log, task-time.
+Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover.
 
 ## Requirements
 
@@ -92,6 +93,15 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time.
 - Recurring task copies start without focused time.
 - The completed task and Insights show the total. See `SPEC-task-time.md`.
 
+### task-rollover
+
+- Incomplete tasks whose `scheduledDate` is before today move to today on load.
+- Completed, future, and unscheduled tasks stay put.
+- `reminderSent` resets only for moved tasks.
+- Order, scheduled time, repeat settings, pomodoro counts, focused time, and start and end fields are preserved.
+- The shared loader saves the rolled tasks, and the Pomodoro checks for a date change every minute while open.
+- The rollover is idempotent. See `SPEC-task-rollover.md`.
+
 ### task-order
 
 - Tasks can be dragged to reorder using Framer Motion `Reorder`.
@@ -114,6 +124,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time.
 - `DailyHistory.sessions?: SessionRecord[]`
 - `Task.focusedMinutes?: number`
 - `completedTasks[].focusedMinutes?: number`
+- `Task.scheduledDate` is updated in place when an incomplete past task rolls over.
 - No new localStorage keys. Sessions and task time live inside `optima-history` and `optima-tasks`.
 - Existing tasks and history load without migration.
 
@@ -132,6 +143,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time.
   - linking two tasks and completion credit
   - linked tasks moving to the top on start, with a Focus stack label for two or more
   - task completion recording prior and current focus minutes
+  - incomplete past tasks rolling to today while completed, future, and unscheduled tasks stay put
   - drag reorder and reload persistence
   - settings edit updates focus, short break, and long break
   - session record rendering
@@ -149,6 +161,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time.
 - Two linked tasks each gain one pomodoro from a single completed session, and the day records one session containing both titles.
 - Starting a session moves the linked tasks to the top. Two or more are grouped under a Focus stack label.
 - Completing a task records its prior linked session minutes plus the current focus elapsed time.
+- Incomplete tasks scheduled before today move to today without moving completed, future, or unscheduled tasks.
 - Dragging changes order, and the order is the same after reload.
 - Editing focus, short break, and long break in settings changes the idle timer and persists after reload.
 - A completed session appears in Insights with its time range, duration, and tasks.

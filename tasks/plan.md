@@ -1,44 +1,43 @@
-# Implementation Plan: Task Focus Time
+# Implementation Plan: Task Rollover
 
 ## Overview
 
-Record focused minutes when a task is marked complete. Prior linked session minutes are summed from history, and the current focus session's elapsed minutes are added when the task is completed mid-session. The total is stored on the task and completed task record, then shown on the task card and in Insights.
+Move incomplete scheduled tasks from past days to today. The shared task loader performs the rollover and saves the result. The Pomodoro also checks the date every minute so a session left open overnight rolls tasks after midnight.
 
 ## Architecture decisions
 
-- Store `focusedMinutes` inside existing task and history records. No new storage key.
-- Derive prior time from session records where the task was linked.
-- Use the timer's remaining focus time for the current partial session, not wall-clock time.
-- Keep session minutes and lifetime focus totals unchanged.
-- Leave the field undefined when there is no focus time.
+- Use the existing `scheduledDate` field. No new key or field.
+- Compare UTC date keys to match how scheduled dates are stored.
+- Roll in the shared `loadTasks` path so Pomodoro, Calendar, World, and Journal see the same data.
+- Keep the rollover pure and idempotent, then save only when something changed.
+- Reset `reminderSent` for moved tasks so a new day can remind again.
 
 ## Task list
 
 ### Phase 1: Data
 
-- [x] Task 1: Add focusedMinutes fields and the completion calculation
-- [x] Task 2: Reset focusedMinutes on recurring task copies
+- [x] Task 1: Add the pure rollover helper and save rolled tasks in the shared loader
+- [x] Task 2: Use the shared loader in Pomodoro and Calendar
 
 ### Checkpoint: Data
 
 - [x] TypeScript passes
-- [x] Seeded 25 prior minutes plus 10 current minutes records 35
-- [x] No focused time is recorded for a task with no linked sessions
+- [x] Past incomplete tasks move to today
+- [x] Completed, future, and unscheduled tasks do not move
 
-### Phase 2: UI
+### Phase 2: Day Change
 
-- [x] Task 3: Show focused time on the completed task card
-- [x] Task 4: Show focused time in the Insights completed task list
+- [x] Task 3: Add the minute-by-minute date check in Pomodoro
 
-### Checkpoint: UI
+### Checkpoint: Day Change
 
-- [x] Task card and Insights match the stored value
-- [x] Old records without the field render unchanged
+- [x] Date change rolls the in-memory task list
+- [x] Reload remains idempotent
 
 ### Phase 3: Finish
 
-- [x] Task 5: README and focus workflow spec updates
-- [x] Task 6: Full browser verification and PR
+- [x] Task 4: README, focus workflow, and rollover spec updates
+- [x] Task 5: Full browser verification and PR
 
 ### Checkpoint: Complete
 
@@ -50,12 +49,13 @@ Record focused minutes when a task is marked complete. Prior linked session minu
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Paused time counted as focus time | Task time too high | Use timer remaining seconds, not wall clock |
-| Prior sessions double counted | Task time too high | Sum session minutes once by task id |
-| Parallel tasks overlap | Totals exceed session time | Document the shared focus block model |
-| Recurring task inherits time | New task starts with old total | Explicitly clear `focusedMinutes` |
-| Old records break UI | Insights errors | Treat the field as optional |
+| Completed past tasks move | History becomes active again | Check `completed` before moving |
+| Future tasks move | Planning is destroyed | Compare dates, not truthiness |
+| Reminder does not fire on the new day | Missed reminder | Reset `reminderSent` only on moved tasks |
+| Calendar shows old data | Views disagree | Use the shared loader |
+| Rollover runs repeatedly | Date changes unexpectedly | Pure idempotent helper and save only on change |
+| UTC and local dates differ | Wrong day boundary | Use the app's existing `dayKey` UTC convention |
 
 ## Open questions
 
-None blocking. Assumptions: whole-minute rounding, read-only focused time, no per-task timer.
+None blocking. Assumptions: rollover is silent, scheduled time stays the same, and completed tasks keep their original date.

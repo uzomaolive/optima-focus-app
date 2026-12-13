@@ -33,6 +33,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Parallel Focus: link several tasks to one focus session and credit them all
 - Focus stack: linked tasks move to the top together when a session starts
 - Task focus time: completed tasks record how many focused minutes they took
+- Unfinished scheduled tasks roll over to today
 - Drag tasks to reorder them, saved across reloads
 - Task list with priorities, estimates, and completion tracking
 - Recurring tasks for daily, weekly, and selected days
@@ -88,6 +89,12 @@ New badges are marked seen when you close the cabinet. The seen ids are saved un
 When you tick a task done, the app records the focused minutes behind it. It adds the minutes from earlier sessions where the task was linked to the elapsed time of the current focus session. The total appears on the completed task and in the Insights completed task list.
 
 Pauses do not add wall-clock time; only the focus timer's elapsed time counts. With Parallel Focus, a shared focus block can count toward each linked task. A task completed with no linked focus shows no time. The value lives inside the existing task and history records, so there is no new storage key.
+
+## Task Rollover
+
+Tasks scheduled for a past day that are still incomplete move to today when the app loads. Completed tasks, future tasks, and tasks without a date stay where they are. The scheduled time, repeat settings, pomodoro counts, and focused time are kept, and reminders are eligible again on the new day.
+
+The Pomodoro also checks for a date change while it stays open, so the task list rolls over after midnight. There is no new storage key; the task's existing scheduled date is updated.
 
 ## Distraction Tracker
 
