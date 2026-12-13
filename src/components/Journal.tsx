@@ -13,6 +13,9 @@ import {
 } from '@/lib/focusData';
 import type { TaskRecord } from '@/lib/focusData';
 import { loadInterruptions } from '@/lib/interruptions';
+import { TimeCapsuleCard, TimeCapsulePanel } from '@/components/TimeCapsule';
+import { loadTimeCapsules, saveTimeCapsules } from '@/lib/timeCapsule';
+import type { TimeCapsule } from '@/lib/timeCapsule';
 
 type JournalEntry = {
   date: string;
@@ -122,6 +125,8 @@ export default function Journal() {
   const [tasks, setTasks] = useState<TaskRecord[]>(data.tasks);
   const [selectedDate, setSelectedDate] = useState(() => dayKey());
   const [hasSaved, setHasSaved] = useState(false);
+  const [capsules, setCapsules] = useState<TimeCapsule[]>(() => loadTimeCapsules());
+  const [capsuleOpen, setCapsuleOpen] = useState(false);
 
   const { history, focus } = data;
   const today = dayKey();
@@ -196,6 +201,29 @@ export default function Journal() {
 
     setEntries(nextEntries);
     persist(nextEntries);
+  };
+
+  const persistCapsules = (next: TimeCapsule[]) => {
+    setCapsules(next);
+    saveTimeCapsules(next);
+  };
+
+  const addTimeCapsule = (capsule: TimeCapsule) => {
+    persistCapsules([...capsules, capsule]);
+  };
+
+  const openTimeCapsule = (id: string) => {
+    persistCapsules(
+      capsules.map(capsule =>
+        capsule.id === id
+          ? { ...capsule, openedAt: new Date().toISOString() }
+          : capsule,
+      ),
+    );
+  };
+
+  const deleteTimeCapsule = (id: string) => {
+    persistCapsules(capsules.filter(capsule => capsule.id !== id));
   };
 
   const entryDates = Array.from(
@@ -302,6 +330,8 @@ export default function Journal() {
               </p>
             </div>
 
+            <TimeCapsuleCard capsules={capsules} onOpen={() => setCapsuleOpen(true)} />
+
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatPill label="Focus" value={formatMinutes(stats.minutes)} />
               <StatPill label="Sessions" value={String(stats.sessions)} />
@@ -397,6 +427,16 @@ export default function Journal() {
           </section>
         </div>
       </div>
+
+      {capsuleOpen && (
+        <TimeCapsulePanel
+          capsules={capsules}
+          onSave={addTimeCapsule}
+          onOpenLetter={openTimeCapsule}
+          onDelete={deleteTimeCapsule}
+          onClose={() => setCapsuleOpen(false)}
+        />
+      )}
     </main>
   );
 }

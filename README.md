@@ -48,6 +48,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Daily Journal with three reflection prompts, a free note, and mood
 - Daily thought and a stats snapshot for the selected day
 - Turn tomorrow's journal focus into a scheduled task
+- Time Capsule letters that unlock after 7, 30, or 90 days
 - Past journal entries you can reopen and edit
 - Session log in Insights with time, duration, and linked tasks
 - JSON export and import for backing up or moving your data
@@ -133,6 +134,10 @@ The Journal tab captures one entry per day. Each entry has three prompts, a free
 
 The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks** button. It creates a scheduled task for the next day and avoids duplicates.
 
+## Time Capsule
+
+The Journal has a Time Capsule for letters to your future self. Write a title and message, then seal it for 7, 30, or 90 days. Sealed letters show their unlock date and keep the message out of the page until it can be opened. Opened letters stay readable, and you can delete a letter at any time. Time Capsule data is stored under `optima-time-capsules` and included in exports.
+
 ## Sound Studio
 
 The sound button next to the app title opens a mixer available in every view. It has four synthesized channels: rain, wind, fireplace, and waves. Each channel has its own volume, with a master volume and presets for a rainy window, a cozy fire, the ocean, and a focus hum.
@@ -155,7 +160,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, and weekly reviews. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

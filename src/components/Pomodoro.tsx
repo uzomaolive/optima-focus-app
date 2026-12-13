@@ -152,6 +152,7 @@ const BACKUP_KEYS = [
   'optima-achievements',
   'optima-morning',
   'optima-weekly-reviews',
+  'optima-time-capsules',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -726,6 +727,13 @@ export default function Pomodoro() {
           (typeof weeklyReviews !== 'object' || weeklyReviews === null)
         ) {
           throw new Error('The weekly review data in this backup is invalid.');
+        }
+        const timeCapsules = payload.data['optima-time-capsules'];
+        if (
+          timeCapsules !== undefined &&
+          (typeof timeCapsules !== 'object' || timeCapsules === null)
+        ) {
+          throw new Error('The time capsule data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;
