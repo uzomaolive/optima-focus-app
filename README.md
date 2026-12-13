@@ -33,6 +33,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Parallel Focus: link several tasks to one focus session and credit them all
 - Focus stack: linked tasks move to the top together when a session starts
 - Morning Setup: choose up to three tasks, set an intention, and start the first focus
+- Session recap with focused minutes, linked tasks, and a short encouragement
 - Completed tasks grouped at the bottom of the task list
 - Task focus time: completed tasks record how many focused minutes they took
 - Unfinished scheduled tasks roll over to today
@@ -83,6 +84,10 @@ The dashboard also shows interruptions: today's count, the top cause in the last
 When no session is running, the Pomodoro view starts with a Morning Setup card. Pick up to three incomplete tasks, write a short intention, and start focus. The planned tasks become the selected tasks for the timer. The plan is saved under `optima-morning` for the day and included in backups. A new day starts with a fresh card.
 
 Completed tasks collect at the bottom of the main task list with a Completed label. Incomplete tasks keep their order and drag behavior, and the completed group stays below them.
+
+## Session Recap
+
+After a focus session, a small recap card shows the focus minutes, linked tasks, and a short encouragement. It is passive, not a check-in, and can be dismissed. Starting a new focus or break clears it. The recap is not stored, so a reload does not bring it back; the session remains in Insights.
 
 ## Achievement Cabinet
 
