@@ -60,14 +60,24 @@ Rules:
 
 ### Timer
 
-- Pausing during a focus session records a pause event and shows a compact check-in card in the timer card.
-- Skipping a focus session records a skip event and shows the same card.
+- Pausing during a focus session records a pause event.
+- Skipping a focus session records a skip event.
 - Returning to the browser tab after 15 seconds or more away records a tab-hidden event with the duration.
 - The check-in card asks "What interrupted you?" with five reason chips and a Skip action.
 - Choosing a reason updates the event and closes the card.
 - Starting again dismisses the card and leaves the reason unreported.
 - Breaks are never tracked.
 - Internal tab changes (World, Calendar, Journal) are not interruptions because the browser tab stays visible.
+
+### Prompt visibility
+
+The interruption event is always recorded. The reason card appears only when no task is selected and no focus or break timer is running.
+
+- If a task is selected, the card stays hidden and the event keeps `reason: null`.
+- If a focus or break timer is running, the card stays hidden.
+- Pausing or skipping with a task selected records the event but does not open the card.
+- Selecting a task while the card is visible dismisses it.
+- The card can appear after a pause with no task selected and no timer running.
 
 ### Dashboard
 
@@ -97,7 +107,8 @@ Neutral, curious, never scolding. "What interrupted you?" not "Why did you lose 
 
 ## Success Criteria
 
-- Pausing a focus session records an event and shows the check-in card.
+- Pausing a focus session records an event. The check-in card shows only when no task is selected and no timer is running.
+- Pausing or skipping with a task selected records the event without opening the card.
 - Choosing a reason persists it in `optima-interruptions`.
 - Skipping records a skip event.
 - A 15 second tab hide records a tab-hidden event with duration.

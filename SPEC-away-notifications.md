@@ -12,7 +12,7 @@ The app should tell you when time is up on your phone, and it should ask what ha
 - Cancel or reschedule that notification when the session is paused, skipped, or reset.
 - Restore a running session after a reload.
 - Record a session that finished while the app was closed.
-- Show a check-in when a focus session ends and you have not started the next session.
+- Show a check-in when a focus session ends, no task is selected, and no timer is running.
 - Keep the check-in until it is answered, skipped, or replaced by a new session.
 - Preserve the existing timer settings and session record behavior.
 
@@ -71,7 +71,7 @@ On load:
   - Credit each linked task once.
   - Clear the active session.
   - Move to a short break for a focus session, or back to focus for a break.
-  - Show a check-in for focus sessions.
+  - Show a check-in for focus sessions only when no task was selected and no timer is running.
 - Sessions older than 24 hours are recorded without a check-in.
 
 When the tab becomes visible again, the app compares the saved end time with the clock. If the session ended while the tab was suspended, it finalizes the session at the saved end time. If time remains, it resets the countdown to the saved remaining time.
@@ -93,6 +93,8 @@ A focus session that ends naturally creates a check-in with these choices:
 - Done for now
 
 The prompt is placed at the top of the timer card so the choices are visible without scrolling. The answer is stored on the session record as `outcome` and shown in the Insights session list.
+
+The prompt is created only when the completed session had no linked tasks. If a task was selected, the session is recorded and the task is credited, but no check-in is created or restored. The prompt is also hidden while a focus or break timer is running. Selecting a task dismisses it. It appears only when the timer is idle and no task is selected.
 
 The prompt text depends on how you got there:
 
@@ -127,6 +129,8 @@ Session outcomes are stored inside the existing `optima-history` session records
 - A closed app still receives the ntfy message because ntfy.sh holds the schedule.
 - A skipped session does not create a session record or a check-in. Its interruption is recorded.
 - A break session schedules a break reminder but does not create a check-in.
+- A focus session with a linked task does not create a session check-in.
+- A running timer hides a pending check-in until the timer stops and no task is selected.
 - Starting a new session clears any unanswered check-in.
 - If ntfy.sh is unreachable, the timer continues and the failure is logged. The setup panel's test button gives the user a direct check.
 - ntfy scheduled delivery accepts times within its service limits, which cover normal Pomodoro sessions.
@@ -141,7 +145,10 @@ Session outcomes are stored inside the existing `optima-history` session records
 - [x] Natural completion lets the reminder fire and keeps the in-app check-in.
 - [x] The check-in choices are visible on a 390px wide screen.
 - [x] The check-in saves and clears correctly.
-- [x] A reload after a session ended records the session and restores the check-in.
+- [x] A task-linked session does not create a check-in.
+- [x] A running focus or break timer hides the check-in.
+- [x] A reload after a task-free session ended records the session and restores the check-in.
+- [x] A reload after a task-linked session ended records the session without a check-in.
 - [x] A running session restores after a reload.
 - [x] The linked task is restored with the pending check-in.
 - [x] A simulated 2 minute sleep advances the countdown by 2 minutes.

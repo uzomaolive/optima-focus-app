@@ -422,11 +422,15 @@ export default function Pomodoro() {
       const pending = loadPendingReview();
       if (pending) {
         const age = Date.now() - new Date(pending.endedAt).getTime();
-        if (age >= 0 && age <= 24 * 60 * 60 * 1000) {
+        if (
+          pending.taskIds.length === 0 &&
+          age >= 0 &&
+          age <= 24 * 60 * 60 * 1000
+        ) {
           setSessionReview(
             age > 60 * 1000 ? { ...pending, source: 'restored' } : pending,
           );
-          setActiveTaskIds(pending.taskIds);
+          setActiveTaskIds([]);
         } else {
           clearPendingReview();
         }
@@ -479,7 +483,10 @@ export default function Pomodoro() {
       );
     }
 
-    if (now - endsAtMs <= 24 * 60 * 60 * 1000) {
+    if (
+      stored.taskIds.length === 0 &&
+      now - endsAtMs <= 24 * 60 * 60 * 1000
+    ) {
       const review: SessionReview = {
         id: session.id,
         endedAt: stored.endsAt,
@@ -712,6 +719,9 @@ export default function Pomodoro() {
 
     setActiveTaskIds(nextIds);
     if (!isLinked) {
+      setPendingInterruptionId(null);
+      clearPendingReview();
+      setSessionReview(null);
       setTasks(prev => prev.map(t => {
         if (t.id === id && !t.startTime) {
           return { ...t, startTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
@@ -986,18 +996,20 @@ export default function Pomodoro() {
         setTasks(prev => prev.map(t => activeTaskIds.includes(t.id) ? { ...t, actPomos: t.actPomos + 1 } : t));
       }
 
-      const reviewSource =
-        hiddenStartedAtRef.current !== null ? 'restored' : source;
-      const review: SessionReview = {
-        id: session.id,
-        endedAt,
-        minutes: session.minutes,
-        taskIds: session.taskIds,
-        taskTitles: session.taskTitles,
-        source: reviewSource,
-      };
-      setSessionReview(review);
-      savePendingReview(review);
+      if (linked.length === 0) {
+        const reviewSource =
+          hiddenStartedAtRef.current !== null ? 'restored' : source;
+        const review: SessionReview = {
+          id: session.id,
+          endedAt,
+          minutes: session.minutes,
+          taskIds: session.taskIds,
+          taskTitles: session.taskTitles,
+          source: reviewSource,
+        };
+        setSessionReview(review);
+        savePendingReview(review);
+      }
       setPendingInterruptionId(null);
 
       setCompanionCelebrating(true);
@@ -1039,7 +1051,7 @@ export default function Pomodoro() {
     };
 
     setInterruptions(prev => [...prev, event]);
-    setPendingInterruptionId(event.id);
+    setPendingInterruptionId(activeTaskIds.length === 0 ? event.id : null);
   };
 
   useEffect(() => {
@@ -1202,6 +1214,7 @@ export default function Pomodoro() {
     companionState,
     linkedTasks.map(task => task.title),
   );
+  const showQuickCheckIn = !isActive && activeTaskIds.length === 0;
   const pendingInterruption = interruptions.find(event => event.id === pendingInterruptionId);
   const interruptionMessage = pendingInterruption
     ? pendingInterruption.type === 'tab_hidden'
@@ -1301,7 +1314,7 @@ export default function Pomodoro() {
             </span>
           </div>
 
-          {sessionReview && (
+          {sessionReview && showQuickCheckIn && (
             <div className="mt-6 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-left">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -1405,7 +1418,7 @@ export default function Pomodoro() {
             </div>
           </div>
 
-          {pendingInterruption && (
+          {pendingInterruption && showQuickCheckIn && (
             <div className="mt-6 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-left">
               <div className="flex items-start justify-between gap-3">
                 <div>

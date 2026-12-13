@@ -74,7 +74,7 @@ The World shows a Journey card with the current chapter, the next stop, and thre
 
 Goal progress is derived from existing stats, so nothing is stored twice and nothing resets. When the current room goals are done, the next destinations and Legacy goals are already waiting. The last chapter is open ended.
 
-The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it.
+The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it. The quick check-in only appears when no task is selected and no focus or break timer is running. The interruption is still recorded when the check-in stays hidden.
 
 ## Achievement Cabinet
 
@@ -118,7 +118,7 @@ The bell next to the timer opens phone notifications. Press **Set up phone notif
 
 Reminders are scheduled when a focus or break session starts, rescheduled when you resume, and cancelled when you pause, skip, reset, or change the timer. They are delivered by ntfy.sh even if the browser is closed. The app needs no backend, and the topic is generated locally. When phone reminders are on, the in-app browser notification is skipped to avoid duplicates; the chime and check-in still run.
 
-A running session is saved under `optima-active-session`. If you reload or reopen the app while the session is still running, the timer resumes from the saved end time. If it has already ended, the session is recorded, the linked task is credited once, and a check-in asks what you did next. The same check-in appears when a focus session ends while you are away. The check-in also survives a reload under `optima-pending-review`, so it is still there when you come back. Answers are stored on the session and shown in Insights.
+A running session is saved under `optima-active-session`. If you reload or reopen the app while the session is still running, the timer resumes from the saved end time. If it has already ended, the session is recorded, the linked task is credited once, and a check-in asks what you did next. The same check-in appears when a focus session ends while you are away, but only when no task is selected and no timer is running. The check-in also survives a reload under `optima-pending-review`, so it is still there when you come back. Answers are stored on the session and shown in Insights.
 
 The countdown follows the clock, not a tick counter. If the computer sleeps or the tab is suspended, the next tick catches up. A session that ended during sleep is recorded at its scheduled end and opens the check-in, not at the moment the screen wakes.
 
