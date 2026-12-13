@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, BarChart2, Calendar, Edit2, Layout, Layers, Link2, GripVertical, Download, Upload, Check } from 'lucide-react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import CompanionAvatar, {
   COMPANION_NAME,
@@ -9,6 +9,7 @@ import CompanionAvatar, {
 } from '@/components/Companion';
 import type { CompanionState } from '@/components/Companion';
 import PhoneNotifications from '@/components/PhoneNotifications';
+import { formatMinutes } from '@/lib/focusData';
 import { publishTimerState } from '@/lib/timerState';
 import { clearActiveSession, loadActiveSession, saveActiveSession } from '@/lib/activeSession';
 import {
@@ -72,6 +73,7 @@ interface Task {
   completed: boolean;
   startTime?: string;
   endTime?: string;
+  focusedMinutes?: number;
   scheduledDate?: string; // YYYY-MM-DD
   scheduledTime?: string; // HH:MM
   reminderSent?: boolean;
@@ -114,7 +116,7 @@ const SESSION_OUTCOME_LABELS: Record<SessionOutcome, string> = {
 interface DailyHistory {
   date: string; // YYYY-MM-DD
   pomosCount: number;
-  completedTasks: { title: string; actPomos: number; estPomos: number; startTime?: string; endTime?: string }[];
+  completedTasks: { title: string; actPomos: number; estPomos: number; startTime?: string; endTime?: string; focusedMinutes?: number }[];
   sessions?: SessionRecord[];
 }
 
@@ -381,7 +383,8 @@ export default function Pomodoro() {
         actPomos: completedTask.actPomos, 
         estPomos: completedTask.estPomos,
         startTime: completedTask.startTime,
-        endTime: completedTask.endTime
+        endTime: completedTask.endTime,
+        focusedMinutes: completedTask.focusedMinutes
       } : null;
 
       if (existing) {
@@ -724,15 +727,35 @@ export default function Pomodoro() {
     });
   };
 
+  const focusedMinutesForTask = (taskId: string) => {
+    const priorMinutes = history.reduce((total, day) => {
+      const linkedMinutes = (day.sessions ?? []).reduce((sum, session) => {
+        if (!session.taskIds?.includes(taskId)) return sum;
+        const minutes = Number(session.minutes);
+        return sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0);
+      }, 0);
+      return total + linkedMinutes;
+    }, 0);
+
+    const currentMinutes =
+      mode === 'focus' && activeTaskIds.includes(taskId)
+        ? Math.max(0, Math.round(settings.focus - timeLeft / 60))
+        : 0;
+
+    return priorMinutes + currentMinutes;
+  };
+
   const toggleTaskComplete = (id: string) => {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
     const isNowCompleted = !task.completed;
-    
-    let updatedTask = { ...task, completed: isNowCompleted };
+    const focusedMinutes = isNowCompleted ? focusedMinutesForTask(id) : 0;
+
+    const updatedTask = { ...task, completed: isNowCompleted };
     if (isNowCompleted) {
       setActiveTaskIds(prev => prev.filter(taskId => taskId !== id));
       updatedTask.endTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (focusedMinutes > 0) updatedTask.focusedMinutes = focusedMinutes;
       const today = new Date().toISOString().split('T')[0];
       setHistory(prev => {
         const existing = prev.find(h => h.date === today);
@@ -741,7 +764,8 @@ export default function Pomodoro() {
           actPomos: updatedTask.actPomos, 
           estPomos: updatedTask.estPomos,
           startTime: updatedTask.startTime,
-          endTime: updatedTask.endTime
+          endTime: updatedTask.endTime,
+          focusedMinutes: updatedTask.focusedMinutes
         };
         if (existing) {
           return prev.map(h => h.date === today ? { ...h, completedTasks: [...h.completedTasks, taskData] } : h);
@@ -775,6 +799,7 @@ export default function Pomodoro() {
                 actPomos: 0,
                 startTime: undefined,
                 endTime: undefined,
+                focusedMinutes: undefined,
                 scheduledDate: nextDate,
                 reminderSent: false,
                 repeatDays: task.repeatDays ? [...task.repeatDays] : [],
@@ -1583,7 +1608,9 @@ export default function Pomodoro() {
                             aria-hidden="true"
                           />
                           <button 
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); toggleTaskComplete(task.id); }}
+                            aria-label={task.completed ? 'Mark task incomplete' : 'Mark task complete'}
                             className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
                               task.completed ? 'bg-[var(--accent)] border-[var(--accent)] text-white' : 'border-[var(--border)]'
                             }`}
@@ -1595,13 +1622,19 @@ export default function Pomodoro() {
                             <span className={`font-bold text-[var(--foreground)] ${task.completed ? 'line-through opacity-40' : ''}`}>
                               {task.title}
                             </span>
-                            <div className="flex gap-3 mt-1">
+                            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                               {task.startTime && (
                                 <span className="text-[10px] text-[var(--foreground)] opacity-50 uppercase font-bold tracking-tighter flex items-center gap-1">
                                   <Clock className="w-2.5 h-2.5" />
                                   {task.startTime} {task.endTime ? `to ${task.endTime}` : '(In progress)'}
                                 </span>
                               )}
+                              {task.focusedMinutes ? (
+                                <span className="text-[10px] text-[var(--accent)] uppercase font-black tracking-widest flex items-center gap-1">
+                                  <Timer className="w-2.5 h-2.5" />
+                                  {formatMinutes(task.focusedMinutes)} focused
+                                </span>
+                              ) : null}
                             {task.scheduledDate && (
                               <span className="text-[10px] text-[var(--accent)] uppercase font-black tracking-widest flex items-center gap-1">
                                 <Calendar className="w-2.5 h-2.5" />
@@ -2101,12 +2134,19 @@ export default function Pomodoro() {
                         {day.completedTasks.length > 0 ? (
                           day.completedTasks.map((task, i) => (
                             <div key={i} className="flex flex-col gap-2 p-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
-                              <div className="flex justify-between items-center text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                 <span className="text-[var(--foreground)] font-bold flex items-center gap-2">
                                   <CheckCircle className="w-3.5 h-3.5 text-green-500" />
                                   {task.title}
                                 </span>
-                                <span className="text-[var(--foreground)] opacity-50 font-mono text-[10px]">{task.actPomos}/{task.estPomos}</span>
+                                <div className="flex items-center gap-2">
+                                  {task.focusedMinutes ? (
+                                    <span className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-black uppercase tracking-tight text-[var(--accent)]">
+                                      {formatMinutes(task.focusedMinutes)} focused
+                                    </span>
+                                  ) : null}
+                                  <span className="text-[var(--foreground)] opacity-50 font-mono text-[10px]">{task.actPomos}/{task.estPomos}</span>
+                                </div>
                               </div>
                               <div className="flex justify-between items-center px-6">
                                 <div className="flex items-center gap-2">

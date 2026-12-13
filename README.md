@@ -32,6 +32,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Focus, short break, and long break minutes editable in settings
 - Parallel Focus: link several tasks to one focus session and credit them all
 - Focus stack: linked tasks move to the top together when a session starts
+- Task focus time: completed tasks record how many focused minutes they took
 - Drag tasks to reorder them, saved across reloads
 - Task list with priorities, estimates, and completion tracking
 - Recurring tasks for daily, weekly, and selected days
@@ -81,6 +82,12 @@ The World has an Achievement Cabinet under the room. The card shows how many of 
 Badges are derived from data you already have. Nothing is stored twice and nothing resets. The collection covers focus sessions and hours, active days and streaks, journal entries, completed tasks, destinations, decor unlocks, and long sessions. Free decor counts toward the room badges, so a new room starts at 4 of 16 items.
 
 New badges are marked seen when you close the cabinet. The seen ids are saved under `optima-achievements` and included in backups. The badges themselves do not depend on this key.
+
+## Task Focus Time
+
+When you tick a task done, the app records the focused minutes behind it. It adds the minutes from earlier sessions where the task was linked to the elapsed time of the current focus session. The total appears on the completed task and in the Insights completed task list.
+
+Pauses do not add wall-clock time; only the focus timer's elapsed time counts. With Parallel Focus, a shared focus block can count toward each linked task. A task completed with no linked focus shows no time. The value lives inside the existing task and history records, so there is no new storage key.
 
 ## Distraction Tracker
 

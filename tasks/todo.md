@@ -1,40 +1,38 @@
-# Task List: Achievement Cabinet
+# Task List: Task Focus Time
 
-## Task 1: Achievement definitions, stats, evaluation, and seen storage
+## Task 1: Add focusedMinutes fields and the completion calculation
 
-**Description:** Add the achievement model, 21 definitions, derived stats, progress evaluation, formatting helpers, and seen-id storage.
+**Description:** Add the optional field to tasks and completed task records, calculate prior and current focus minutes, and save the total when a task is completed.
 
 **Acceptance criteria:**
-- [x] 21 badges cover six categories
-- [x] Stats derive lifetime minutes, sessions, active days, longest streak, journal entries, completed tasks, destinations, decor unlocks, and longest session
-- [x] Evaluation returns value, progress, and unlocked
-- [x] Next badge is First Step when empty, then the locked badge with the highest progress
-- [x] Seen ids load and save under `optima-achievements`
+- [x] Task and completed task types accept `focusedMinutes`
+- [x] Prior minutes sum linked session minutes
+- [x] Current minutes use the focus timer's elapsed time
+- [x] Completion saves the total above zero
+- [x] Task is removed from the active session as before
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Seeded stats produce expected earned ids
+- [x] Seeded 25 plus 10 records 35
 
 **Dependencies:** None
 
 **Files likely touched:**
-- `src/lib/achievements.ts`
+- `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Medium
 
-## Task 2: Backup and import support for seen ids
+## Task 2: Reset focusedMinutes on recurring task copies
 
-**Description:** Include the seen key in exports and validate it on import.
+**Description:** A recurring task's next instance must not inherit the completed instance's focused time.
 
 **Acceptance criteria:**
-- [x] `optima-achievements` is exported
-- [x] Import rejects non-object achievement data
-- [x] Existing backups without the key still import
+- [x] New recurring instance has no `focusedMinutes`
+- [x] Existing recurrence behavior is unchanged
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Export contains the key
-- [x] Import with and without the key works
+- [x] Completing a recurring task creates a fresh copy
 
 **Dependencies:** Task 1
 
@@ -43,83 +41,76 @@
 
 **Estimated scope:** Small
 
-## Task 3: Achievement card and cabinet panel
+## Task 3: Show focused time on the completed task card
 
-**Description:** Add the World card preview and the modal cabinet with filters, next badge, progress, tiers, and new tags.
+**Description:** Show a readable focused-time line for completed tasks that have the value.
 
 **Acceptance criteria:**
-- [x] Card shows earned count, new count, shelf preview, and open button
-- [x] Panel shows all badges and category filters
-- [x] Locked badges show progress
-- [x] Unlocked badges show tier and Earned label
-- [x] New tags appear for unseen earned badges
-- [x] Escape, backdrop, and close button work
+- [x] Completed task with 35 minutes shows "35 min focused"
+- [x] Tasks without the value show no line
+- [x] Completion control has an accessible label
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Empty and seeded browser states render
+- [x] Browser check at 390px
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/AchievementCabinet.tsx`
+- `src/components/Pomodoro.tsx`
 
-**Estimated scope:** Medium
+**Estimated scope:** Small
 
-## Task 4: World integration and new-badge acknowledgment
+## Task 4: Show focused time in the Insights completed task list
 
-**Description:** Compute achievements in the World, render the card after the room, open the panel, and mark earned badges seen on close.
+**Description:** Add the total focused time beside the pomodoro count in each completed task row.
 
 **Acceptance criteria:**
-- [x] Card appears after the room scene
-- [x] New count compares earned ids with seen ids
-- [x] Closing the panel saves all earned ids as seen
-- [x] Reopening shows no new tags
-- [x] No existing World card or stat changes
+- [x] Completed task with 35 minutes shows the total in Insights
+- [x] Old records without the field render unchanged
+- [x] Start and end time editing still works
 
 **Verification:**
 - [x] `npx tsc --noEmit`
-- [x] Seen key updates on close
+- [x] Browser check of Insights
 
-**Dependencies:** Tasks 1-3
+**Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/World.tsx`
+- `src/components/Pomodoro.tsx`
 
 **Estimated scope:** Small
 
 ## Task 5: Documentation
 
-**Description:** Update README and specs for the cabinet, badge list, seen key, and backup behavior.
+**Description:** Add the task time spec, README notes, and a reference from the focus workflow spec.
 
 **Acceptance criteria:**
-- [x] README lists the cabinet and the data key
-- [x] Achievement spec matches the implementation
-- [x] Next features point to the Daily Loop
+- [x] README explains focused task time
+- [x] Focus workflow spec references the behavior
+- [x] Task time spec matches the implementation
 
 **Verification:**
 - [x] Markdown review
-- [x] No broken references
 
 **Dependencies:** Tasks 1-4
 
 **Files likely touched:**
 - `README.md`
-- `SPEC-achievement-cabinet.md`
+- `SPEC-focus-workflow.md`
+- `SPEC-task-time.md`
 
 **Estimated scope:** Small
 
 ## Task 6: Full verification
 
-**Description:** Run TypeScript, lint, the static build, and browser checks with empty and seeded data.
+**Description:** Run TypeScript, lint, the static build, and browser checks with seeded prior and current focus time.
 
 **Acceptance criteria:**
-- [x] Empty state: 0 of 21, next badge First Step
-- [x] Seeded 30-day history: correct earned count and progress
-- [x] New count and seen state work
-- [x] Category filters work
-- [x] No overflow at 320px, 390px, or 1280px
-- [x] No hydration errors or runtime exceptions
+- [x] 25 prior plus 10 current records 35
+- [x] Task card and Insights show 35
+- [x] No focused time when there is no linked focus
+- [x] No overflow, hydration errors, or runtime exceptions
 - [x] Lint does not increase
 
 **Verification:**
