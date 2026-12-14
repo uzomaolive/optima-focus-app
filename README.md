@@ -35,7 +35,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Morning Setup: choose up to three tasks, set an intention, and start the first focus
 - Session recap with focused minutes, linked tasks, and a short encouragement
 - Weekly review with focus stats, wins, adjustments, and next week priorities
-- Completed tasks grouped at the bottom of the task list
+- Completed tasks grouped at the bottom of the task list for the rest of the day
 - Task focus time: completed tasks record how many focused minutes they took
 - Subtasks with progress, add, complete, and remove controls
 - Unfinished scheduled tasks roll over to today
@@ -86,7 +86,7 @@ The dashboard also shows interruptions: today's count, the top cause in the last
 
 When no session is running, the Pomodoro view starts with a Morning Setup card. Pick up to three incomplete tasks, write a short intention, and start focus. The planned tasks become the selected tasks for the timer. The plan is saved under `optima-morning` for the day and included in backups. A new day starts with a fresh card.
 
-Completed tasks collect at the bottom of the main task list with a Completed label. Incomplete tasks keep their order and drag behavior, and the completed group stays below them.
+Completed tasks collect at the bottom of the main task list with a Completed label. Incomplete tasks keep their order and drag behavior, and the completed group stays below them. A completed task stays there for the rest of the day. When the day changes, completed tasks from earlier days leave the main list, even while the app stays open. The task records stay in the Schedule and Calendar, and their focus history stays in Insights.
 
 ## Session Recap
 
@@ -120,7 +120,9 @@ Steps stop their clicks from changing the task selection. They live inside `opti
 
 ## Task Rollover
 
-Tasks scheduled for a past day that are still incomplete move to today when the app loads. Completed tasks, future tasks, and tasks without a date stay where they are. The scheduled time, repeat settings, pomodoro counts, and focused time are kept, and reminders are eligible again on the new day.
+Tasks scheduled for a past day that are still incomplete move to today when the app loads. Completed tasks, future tasks, and tasks without a date keep their scheduled date. The scheduled time, repeat settings, pomodoro counts, and focused time are kept, and reminders are eligible again on the new day.
+
+Completed tasks from a previous day do not stay in the main Pomodoro list. The list shows only tasks completed today. The records remain in the Schedule, Calendar, and focus history, so the work is still visible after the list clears.
 
 The Pomodoro also checks for a date change while it stays open, so the task list rolls over after midnight. There is no new storage key; the task's existing scheduled date is updated.
 

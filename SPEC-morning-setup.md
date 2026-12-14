@@ -95,6 +95,7 @@ Rules:
 - They stay dimmed and show a small Completed label.
 - The completed group is contiguous, so it reads as one section at the bottom.
 - Dragging only changes the incomplete order. Completed tasks stay below.
+- Only tasks completed today appear in the main list. Completed tasks from earlier days stay in Schedule, Calendar, and focus history.
 
 ### Accessibility
 
