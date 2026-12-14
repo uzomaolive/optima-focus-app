@@ -148,6 +148,21 @@ export const notifyTasksChanged = () => {
   }
 };
 
+export const subscribeTasksChanged = (listener: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === 'optima-tasks') listener();
+  };
+
+  window.addEventListener('optima:tasks-changed', listener);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener('optima:tasks-changed', listener);
+    window.removeEventListener('storage', handleStorage);
+  };
+};
+
 export const getDayStats = (
   history: HistoryEntry[],
   date: string,

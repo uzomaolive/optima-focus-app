@@ -47,6 +47,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Task templates for repeatable work
 - Project goals with progress tracking
 - Calendar view for planning and reviewing sessions
+- Task sync between Pomodoro and Calendar, with undated tasks shown on today
 - Daily Journal with three reflection prompts, a free note, and mood
 - Daily thought and a stats snapshot for the selected day
 - Turn tomorrow's journal focus into a scheduled task
@@ -127,6 +128,12 @@ Pauses do not add wall-clock time; only the focus timer's elapsed time counts. W
 A task can hold a checklist of smaller steps. The task card shows progress such as `2/3 steps`; expand it to add, complete, or remove steps. Completing the parent task marks every step complete. Recurring task copies keep the steps but reset them to incomplete with new ids.
 
 Steps stop their clicks from changing the task selection. They live inside `optima-tasks`, so there is no new storage key.
+
+## Calendar Task Sync
+
+Tasks added in Pomodoro default to today's date, so they appear on today's Calendar. The date can still be cleared. Tasks without a date also appear on today's Calendar with an **Unscheduled** label and remain visible there until they are given a date.
+
+Pomodoro, Calendar, and Journal share `optima-tasks` and listen for task changes. Adding, editing, deleting, completing, rolling over, or logging a task in one view reloads the others. A save skips the write and event when the list already matches, which prevents two views from overwriting each other or looping. Calendar completion records `completedAt` so the task stays in today's completed group in Pomodoro. Existing undated tasks are not rewritten.
 
 ## Task Rollover
 

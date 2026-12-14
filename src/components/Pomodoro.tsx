@@ -10,7 +10,14 @@ import CompanionAvatar, {
 import type { CompanionState } from '@/components/Companion';
 import PhoneNotifications from '@/components/PhoneNotifications';
 import MorningSetup from '@/components/MorningSetup';
-import { dayKey, formatMinutes, loadTasks, rollOverTasks } from '@/lib/focusData';
+import {
+  dayKey,
+  formatMinutes,
+  loadTasks,
+  notifyTasksChanged,
+  rollOverTasks,
+  subscribeTasksChanged,
+} from '@/lib/focusData';
 import { loadMorningPlan, saveMorningPlan } from '@/lib/morning';
 import type { MorningPlan } from '@/lib/morning';
 import { publishTimerState } from '@/lib/timerState';
@@ -351,9 +358,13 @@ export default function Pomodoro() {
 
   // Other views can add or edit tasks while this view stays mounted.
   useEffect(() => {
-    const reloadTasks = () => setTasks(initializeTasks());
-    window.addEventListener('optima:tasks-changed', reloadTasks);
-    return () => window.removeEventListener('optima:tasks-changed', reloadTasks);
+    const reloadTasks = () => {
+      const nextTasks = initializeTasks();
+      setTasks(prev =>
+        JSON.stringify(prev) === JSON.stringify(nextTasks) ? prev : nextTasks,
+      );
+    };
+    return subscribeTasksChanged(reloadTasks);
   }, []);
 
   // Roll unfinished scheduled tasks forward when the date changes.
@@ -412,11 +423,14 @@ export default function Pomodoro() {
     return () => { if (reminderIntervalRef.current) clearInterval(reminderIntervalRef.current); };
   }, []);
 
-  // Save tasks to localStorage
+  // Save tasks to localStorage and tell the other task views.
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem('optima-tasks', JSON.stringify(tasks));
+      const serialized = JSON.stringify(tasks);
+      if (localStorage.getItem('optima-tasks') === serialized) return;
+      localStorage.setItem('optima-tasks', serialized);
+      notifyTasksChanged();
     } catch (e) {
       console.error('Failed to save tasks:', e);
     }
@@ -1189,6 +1203,7 @@ export default function Pomodoro() {
   };
 
   const openAddTask = () => {
+    setNewScheduledDate(dayKey());
     setIsAdding(true);
   };
 
