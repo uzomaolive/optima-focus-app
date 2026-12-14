@@ -53,8 +53,9 @@ tasks/                  Plan and task checklist
 | task-time | Record focused minutes when a task completes | parallel-focus, session-log |
 | task-rollover | Move incomplete past scheduled tasks to today | task-order |
 | auto-start | Start the next focus or break after a completed timer | timer-visual |
+| manual-log | Add a completed task after the fact with start and finish times | task-time, session-log |
 
-Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover, auto-start.
+Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover, auto-start, manual-log.
 
 ## Requirements
 
@@ -114,8 +115,8 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 ### session-log
 
 - `DailyHistory` gains optional `sessions: SessionRecord[]`.
-- A `SessionRecord` stores id, startedAt, endedAt, minutes, mode, taskIds, and taskTitles.
-- `minutes` is the configured focus length for that session.
+- A `SessionRecord` stores id, startedAt, endedAt, minutes, mode, taskIds, and taskTitles. It can also carry `manual: true`.
+- `minutes` is the configured focus length for a timer session, or the entered range for a manual log.
 - Completing a focus session appends a record and increments the daily pomodoro count.
 - Insights lists each session with time range, duration, and linked task titles. Old history without sessions still renders.
 - Insights offers JSON export and import covering tasks, settings, history, templates, project goals, and dark mode.
@@ -127,6 +128,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 - `Task.focusedMinutes?: number`
 - `completedTasks[].focusedMinutes?: number`
 - `Task.scheduledDate` is updated in place when an incomplete past task rolls over.
+- `SessionRecord.manual?: boolean` marks sessions added from a past-task log.
 - No new localStorage keys. Sessions and task time live inside `optima-history` and `optima-tasks`.
 - Existing tasks and history load without migration.
 
@@ -145,6 +147,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
   - linking two tasks and completion credit
   - linked tasks moving to the top on start, with a Focus stack label for two or more
   - task completion recording prior and current focus minutes
+  - manual past-task logging for an existing task and a new task, including validation and history
   - incomplete past tasks rolling to today while completed, future, and unscheduled tasks stay put
   - drag reorder and reload persistence
   - settings edit updates focus, short break, and long break
@@ -164,6 +167,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 - Two linked tasks each gain one pomodoro from a single completed session, and the day records one session containing both titles.
 - Starting a session moves the linked tasks to the top. Two or more are grouped under a Focus stack label.
 - Completing a task records its prior linked session minutes plus the current focus elapsed time.
+- A past-task log marks the task complete, stores the entered start and finish times, and adds a manual session to the chosen day.
 - Incomplete tasks scheduled before today move to today without moving completed, future, or unscheduled tasks.
 - Dragging changes order, and the order is the same after reload.
 - Editing focus, short break, and long break in settings changes the idle timer and persists after reload.
