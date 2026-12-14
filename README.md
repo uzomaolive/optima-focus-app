@@ -34,6 +34,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Focus stack: linked tasks move to the top together when a session starts
 - Morning Setup: choose up to three tasks, set an intention, and start the first focus
 - Session recap with focused minutes, linked tasks, and a short encouragement
+- Optional auto-start for breaks and focus, both off by default
 - Weekly review with focus stats, wins, adjustments, and next week priorities
 - Completed tasks grouped at the bottom of the task list for the rest of the day
 - Task focus time: completed tasks record how many focused minutes they took
@@ -92,6 +93,12 @@ Completed tasks collect at the bottom of the main task list with a Completed lab
 ## Session Recap
 
 After a focus session, a small recap card shows the focus minutes, linked tasks, and a short encouragement. It is passive, not a check-in, and can be dismissed. Starting a new focus or break clears it. The recap is not stored, so a reload does not bring it back; the session remains in Insights.
+
+## Auto-start
+
+Settings has two optional switches: Auto-start breaks and Auto-start focus. Both are off by default. Auto-start breaks starts a short break when a focus session finishes. Auto-start focus starts focus when a break finishes. The next session keeps the same selected tasks and schedules its phone reminder.
+
+Auto-start runs only while the tab is visible and the settings dialog is closed. It does not run after a skip or when an already-ended session is restored after reopening the app. Starting the next timer immediately clears the recap and check-in cards, because a timer is already running. The switches are saved in `optima-settings` and included in backups.
 
 ## Weekly Review
 
