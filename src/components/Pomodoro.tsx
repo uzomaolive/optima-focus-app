@@ -174,9 +174,21 @@ const WEEKDAY_OPTIONS = [
 
 const initializeTasks = (): Task[] => loadTasks() as Task[];
 
-type Settings = { focus: number; short: number; long: number };
+type Settings = {
+  focus: number;
+  short: number;
+  long: number;
+  autoStartBreaks: boolean;
+  autoStartFocus: boolean;
+};
 
-const DEFAULT_SETTINGS: Settings = { focus: 25, short: 5, long: 15 };
+const DEFAULT_SETTINGS: Settings = {
+  focus: 25,
+  short: 5,
+  long: 15,
+  autoStartBreaks: false,
+  autoStartFocus: false,
+};
 
 const initializeSettings = (): Settings => {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
@@ -192,6 +204,8 @@ const initializeSettings = (): Settings => {
       focus: clamp(parsed?.focus, DEFAULT_SETTINGS.focus),
       short: clamp(parsed?.short, DEFAULT_SETTINGS.short),
       long: clamp(parsed?.long, DEFAULT_SETTINGS.long),
+      autoStartBreaks: parsed?.autoStartBreaks === true,
+      autoStartFocus: parsed?.autoStartFocus === true,
     };
   } catch (e) {
     console.error('Failed to load settings:', e);
@@ -227,6 +241,7 @@ export default function Pomodoro() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [timeLeft, setTimeLeft] = useState(DEFAULT_SETTINGS.focus * 60);
   const [isActive, setIsActive] = useState(false);
+  const [timerRunId, setTimerRunId] = useState(0);
   const [mode, setMode] = useState<Mode>('focus');
   const [tasks, setTasks] = useState<Task[]>([]);
   const [templates, setTemplates] = useState<TaskTemplate[]>([]);
@@ -282,6 +297,15 @@ export default function Pomodoro() {
       completed?: boolean,
       source?: 'completion' | 'restored',
       endedAtOverride?: string,
+    ) => void
+  >(() => {});
+  const startSessionRef = useRef<
+    (
+      sessionMode: Mode,
+      taskIds: string[],
+      seconds: number,
+      freshStart?: boolean,
+      force?: boolean,
     ) => void
   >(() => {});
 
@@ -1112,7 +1136,7 @@ export default function Pomodoro() {
         timerRef.current = null;
       }
     };
-  }, [isActive]);
+  }, [isActive, timerRunId]);
 
   const handleTimerComplete = (
     completed: boolean = true,
@@ -1169,7 +1193,20 @@ export default function Pomodoro() {
       celebrationTimerRef.current = setTimeout(() => setCompanionCelebrating(false), 5000);
     }
 
-    resetTimer(mode === 'focus' ? 'short' : 'focus', completed);
+    const nextMode = mode === 'focus' ? 'short' : 'focus';
+    const shouldAutoStart =
+      completed &&
+      source === 'completion' &&
+      !isSettingsOpen &&
+      typeof document !== 'undefined' &&
+      document.visibilityState === 'visible' &&
+      (mode === 'focus' ? settings.autoStartBreaks : settings.autoStartFocus);
+
+    resetTimer(nextMode, completed);
+
+    if (shouldAutoStart) {
+      startSessionRef.current(nextMode, activeTaskIds, settings[nextMode] * 60, true, true);
+    }
 
     if (completed) {
       const phone = loadPhoneNotifications();
@@ -1314,8 +1351,9 @@ export default function Pomodoro() {
     taskIds: string[],
     seconds: number,
     freshStart = false,
+    force = false,
   ) => {
-    if (isActive) return;
+    if (isActive && !force) return;
     if (freshStart) sessionStartedAtRef.current = null;
 
     setSessionRecap(null);
@@ -1334,7 +1372,12 @@ export default function Pomodoro() {
     clearPendingReview();
     setSessionReview(null);
     setIsActive(true);
+    setTimerRunId(run => run + 1);
   };
+
+  useEffect(() => {
+    startSessionRef.current = startSession;
+  });
 
   const startMorningFocus = (taskIds: string[]) => {
     startSession('focus', taskIds, settings.focus * 60, true);
@@ -1462,6 +1505,7 @@ export default function Pomodoro() {
             <PhoneNotifications />
             <button 
               onClick={() => setIsSettingsOpen(true)}
+              aria-label="Settings"
               className="p-2.5 rounded-xl hover:bg-indigo-100 dark:hover:bg-white/[0.05] transition-all text-gray-500 dark:text-[var(--foreground)] opacity-50 bg-[var(--surface)] border border-[var(--border)]"
             >
               <SettingsIcon className="w-5 h-5" />
@@ -1639,6 +1683,7 @@ export default function Pomodoro() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 onClick={skipTimer}
+                aria-label="Skip session"
                 className="w-14 h-14 rounded-2xl bg-[var(--surface-secondary)] flex items-center justify-center text-[var(--foreground)] opacity-70 hover:opacity-100 transition-colors sm:w-16 sm:h-16"
               >
                 <SkipForward className="w-6 h-6 fill-current" />
@@ -2385,7 +2430,7 @@ export default function Pomodoro() {
         {isSettingsOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsSettingsOpen(false)} className="absolute inset-0 bg-black/40 backdrop-blur-md" />
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative w-full max-w-sm bg-[var(--surface)] rounded-[2rem] p-8 shadow-2xl border border-[var(--border)]">
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-8 shadow-2xl">
               <div className="flex justify-between items-center mb-10">
                 <h3 className="text-lg font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">Settings</h3>
                 <button onClick={() => setIsSettingsOpen(false)}><X className="w-5 h-5" /></button>
@@ -2404,6 +2449,43 @@ export default function Pomodoro() {
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="space-y-3 border-t border-[var(--border)] pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Auto-start
+                  </p>
+                  <label className="flex items-start gap-3 rounded-2xl bg-[var(--surface-secondary)] p-3">
+                    <input
+                      type="checkbox"
+                      checked={settings.autoStartBreaks}
+                      onChange={(e) => setSettings({ ...settings, autoStartBreaks: e.target.checked })}
+                      className="mt-0.5"
+                    />
+                    <span className="text-xs text-[var(--foreground)]">
+                      Auto-start breaks
+                      <span className="mt-0.5 block opacity-50">
+                        Start a break as soon as focus ends.
+                      </span>
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-3 rounded-2xl bg-[var(--surface-secondary)] p-3">
+                    <input
+                      type="checkbox"
+                      checked={settings.autoStartFocus}
+                      onChange={(e) => setSettings({ ...settings, autoStartFocus: e.target.checked })}
+                      className="mt-0.5"
+                    />
+                    <span className="text-xs text-[var(--foreground)]">
+                      Auto-start focus
+                      <span className="mt-0.5 block opacity-50">
+                        Start focus as soon as a break ends.
+                      </span>
+                    </span>
+                  </label>
+                  <p className="px-1 text-[10px] leading-relaxed text-[var(--foreground)] opacity-50">
+                    Auto-start runs while this tab is visible. It skips the recap and check-in pause.
+                  </p>
                 </div>
               </div>
 

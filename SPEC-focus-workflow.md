@@ -52,16 +52,18 @@ tasks/                  Plan and task checklist
 | session-log | Session records in history, Insights list, JSON export and import | parallel-focus |
 | task-time | Record focused minutes when a task completes | parallel-focus, session-log |
 | task-rollover | Move incomplete past scheduled tasks to today | task-order |
+| auto-start | Start the next focus or break after a completed timer | timer-visual |
 
-Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover.
+Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover, auto-start.
 
 ## Requirements
 
-### Timer settings (unchanged)
+### Timer settings
 
 - Focus, short break, and long break minutes remain editable in the existing settings modal.
 - Saving settings resets an idle timer to the selected mode length.
-- No per-task duration and no extra timer controls are added.
+- Optional auto-start switches live in the same modal. See `SPEC-auto-start.md`.
+- No per-task duration and no extra timer buttons are added.
 
 ### timer-visual
 
@@ -131,7 +133,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 ## Assumptions
 
 1. One timer runs per session. Parallel Focus credits every linked task; it does not run several timers.
-2. Timer length stays global through the existing settings modal. The user likes that editing flow as is.
+2. Timer length and auto-start options stay global through the existing settings modal. The user likes that editing flow as is.
 3. Records stay per device in `localStorage`. Export and import provide manual backup and transfer.
 4. No new runtime dependencies. Framer Motion already provides drag support.
 
@@ -146,6 +148,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
   - incomplete past tasks rolling to today while completed, future, and unscheduled tasks stay put
   - drag reorder and reload persistence
   - settings edit updates focus, short break, and long break
+  - auto-start runs in both directions, skips after a manual skip, and stays off when the tab is hidden
   - session record rendering
   - export payload shape and import round trip
 - Keep the existing pre-existing lint findings out of scope; the error count must not increase.
@@ -164,6 +167,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 - Incomplete tasks scheduled before today move to today without moving completed, future, or unscheduled tasks.
 - Dragging changes order, and the order is the same after reload.
 - Editing focus, short break, and long break in settings changes the idle timer and persists after reload.
+- Auto-start breaks and auto-start focus each start the next timer when enabled, keep their selected tasks, and persist after reload.
 - A completed session appears in Insights with its time range, duration, and tasks.
 - Export produces a JSON file that imports and restores tasks, settings, and history.
 - Timer digits stay still; only the colon blinks while running.
