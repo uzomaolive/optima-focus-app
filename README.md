@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Your Little World: a room with a plant that grows from your focus minutes
 - Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
 - Journey with chapters, goals, and eight destination postcards
-- Achievement Cabinet with 21 badges for focus, consistency, reflection, tasks, destinations, and room unlocks
+- Achievement Cabinet with 25 badges for focus, consistency, reflection, tasks, destinations, and room unlocks
 - Virtual Focus Companion: Momo focuses with you, names the linked task, and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
@@ -100,7 +100,7 @@ Open the card to save what went well, what should carry forward, one change for 
 
 ## Achievement Cabinet
 
-The World has an Achievement Cabinet under the room. The card shows how many of the 21 badges you have earned, the next badge, and a shelf preview. Open the cabinet for the full collection, category filters, progress on locked badges, and new tags.
+The World has an Achievement Cabinet under the room. The card shows how many of the 25 badges you have earned, the next badge, and a shelf preview. Open the cabinet for the full collection, category filters, progress on locked badges, and new tags.
 
 Badges are derived from data you already have. Nothing is stored twice and nothing resets. The collection covers focus sessions and hours, active days and streaks, journal entries, completed tasks, destinations, decor unlocks, and long sessions. Free decor counts toward the room badges, so a new room starts at 4 of 16 items.
 
