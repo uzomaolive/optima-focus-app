@@ -24,7 +24,7 @@ Out of scope:
 
 ## Data model
 
-No new fields and no new key. The existing task's `scheduledDate` changes from the past date to today. `reminderSent` is set to false for moved tasks.
+Rollover adds no new fields and no new key. The existing task's `scheduledDate` changes from the past date to today. `reminderSent` is set to false for moved tasks. Completed tasks keep their `completedAt` field from `SPEC-completed-task-cleanup.md`; rollover never changes it.
 
 ## Behavior
 

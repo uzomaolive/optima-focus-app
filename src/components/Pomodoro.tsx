@@ -80,6 +80,7 @@ interface Task {
   estPomos: number;
   actPomos: number;
   completed: boolean;
+  completedAt?: string;
   subtasks?: Subtask[];
   startTime?: string;
   endTime?: string;
@@ -321,7 +322,12 @@ export default function Pomodoro() {
       const today = dayKey();
       if (taskDayRef.current === today) return;
       taskDayRef.current = today;
-      setTasks(prev => rollOverTasks(prev, today));
+      setTasks(prev => {
+        const rolled = rollOverTasks(prev, today);
+        // Force a render so completed tasks from the previous day leave the list
+        // even when no unfinished task needs to roll over.
+        return rolled === prev ? [...prev] : rolled;
+      });
     };
 
     checkDay();
@@ -890,7 +896,11 @@ export default function Pomodoro() {
     const isNowCompleted = !task.completed;
     const focusedMinutes = isNowCompleted ? focusedMinutesForTask(id) : 0;
 
-    const updatedTask = { ...task, completed: isNowCompleted };
+    const updatedTask = {
+      ...task,
+      completed: isNowCompleted,
+      completedAt: isNowCompleted ? new Date().toISOString() : undefined,
+    };
     if (isNowCompleted && updatedTask.subtasks?.length) {
       updatedTask.subtasks = updatedTask.subtasks.map(subtask => ({
         ...subtask,
@@ -942,6 +952,7 @@ export default function Pomodoro() {
                 ...task,
                 id: nextTaskId,
                 completed: false,
+                completedAt: undefined,
                 actPomos: 0,
                 startTime: undefined,
                 endTime: undefined,
@@ -1401,15 +1412,14 @@ export default function Pomodoro() {
       : 'Session complete. What did you do next?'
     : '';
   const today = new Date().toISOString().split('T')[0];
+  const completedToday = (task: Task) =>
+    Boolean(task.completedAt && task.completedAt.startsWith(today));
   const visibleTasks = [
     ...tasks.filter(t =>
       !t.completed &&
       (!t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id))
     ),
-    ...tasks.filter(t =>
-      t.completed &&
-      (!t.scheduledDate || t.scheduledDate === today || activeTaskIds.includes(t.id))
-    ),
+    ...tasks.filter(t => t.completed && completedToday(t)),
   ];
   const visibleTaskIds = visibleTasks.map(t => t.id);
   const stackedTasks = visibleTasks.filter(task => activeTaskIds.includes(task.id));
