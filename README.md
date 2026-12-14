@@ -37,6 +37,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Weekly review with focus stats, wins, adjustments, and next week priorities
 - Completed tasks grouped at the bottom of the task list for the rest of the day
 - Task focus time: completed tasks record how many focused minutes they took
+- Log a past task with a date, start time, and finish time
 - Subtasks with progress, add, complete, and remove controls
 - Unfinished scheduled tasks roll over to today
 - Drag tasks to reorder them, saved across reloads
@@ -125,6 +126,12 @@ Tasks scheduled for a past day that are still incomplete move to today when the 
 Completed tasks from a previous day do not stay in the main Pomodoro list. The list shows only tasks completed today. The records remain in the Schedule, Calendar, and focus history, so the work is still visible after the list clears.
 
 The Pomodoro also checks for a date change while it stays open, so the task list rolls over after midnight. There is no new storage key; the task's existing scheduled date is updated.
+
+## Logging Past Tasks
+
+If you finish something without the timer, use **Log past** in the Tasks header. Pause any running timer first. Choose an existing incomplete task or type a new one, then set the date, start time, and finish time. The difference becomes the task's focused time.
+
+The task is marked complete and a manual session is added to Insights for that date. Manual sessions count in focus stats, the dashboard, the heatmap, weekly reviews, and achievements, and they carry a Manual tag. A recurring task creates its next copy. A past log leaves today's main list but stays in Schedule, Calendar, and Insights.
 
 ## Distraction Tracker
 

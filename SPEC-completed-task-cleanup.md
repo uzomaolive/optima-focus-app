@@ -38,6 +38,7 @@ The field is set when a task is marked complete and cleared when it is marked in
 - Incomplete tasks keep their existing date filters and order.
 - The completed group stays below incomplete tasks.
 - On a date change, the Pomodoro forces a render even when no incomplete task needs to roll over. This clears previous-day completed tasks from the list.
+- A manual past-task log sets `completedAt` to the logged finish time, so it follows the same day filter.
 - A recurring task's next copy starts with `completedAt` cleared.
 - Unticking and reticking a task creates a new completion timestamp.
 

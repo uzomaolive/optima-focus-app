@@ -104,6 +104,7 @@ interface SessionRecord {
   taskIds: string[];
   taskTitles: string[];
   outcome?: SessionOutcome;
+  manual?: boolean;
 }
 
 type SessionOutcome = 'continued' | 'next' | 'break' | 'pulled' | 'done';
@@ -199,6 +200,16 @@ const initializeSettings = (): Settings => {
   }
 };
 
+const timeToMinutes = (value: string): number | null => {
+  const parts = value.split(':');
+  if (parts.length !== 2) return null;
+  const hours = Number(parts[0]);
+  const minutes = Number(parts[1]);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+};
+
 const initializeHistory = (): DailyHistory[] => {
   if (typeof window === 'undefined') return [];
   try {
@@ -256,6 +267,13 @@ export default function Pomodoro() {
   const [newRepeatEnabled, setNewRepeatEnabled] = useState(false);
   const [newRepeatType, setNewRepeatType] = useState<RepeatType>('none');
   const [newRepeatDays, setNewRepeatDays] = useState<number[]>([]);
+  const [isLogTaskOpen, setIsLogTaskOpen] = useState(false);
+  const [logTaskId, setLogTaskId] = useState('');
+  const [logTaskTitle, setLogTaskTitle] = useState('');
+  const [logTaskDate, setLogTaskDate] = useState('');
+  const [logTaskStart, setLogTaskStart] = useState('');
+  const [logTaskEnd, setLogTaskEnd] = useState('');
+  const [logTaskError, setLogTaskError] = useState('');
   const [activeSection, setActiveSection] = useState<'focus' | 'schedule'>('focus');
   const [history, setHistory] = useState<DailyHistory[]>([]);
   const [interruptions, setInterruptions] = useState<InterruptionEvent[]>([]);
@@ -420,10 +438,15 @@ export default function Pomodoro() {
     if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
   }, []);
 
-  const updateHistory = useCallback((pomoInc: number = 0, completedTask?: Task, session?: SessionRecord) => {
-    const entryDate = session
+  const updateHistory = useCallback((
+    pomoInc: number = 0,
+    completedTask?: Task,
+    session?: SessionRecord,
+    entryDateOverride?: string,
+  ) => {
+    const entryDate = entryDateOverride ?? (session
       ? new Date(session.endedAt).toISOString().split('T')[0]
-      : new Date().toISOString().split('T')[0];
+      : new Date().toISOString().split('T')[0]);
     setHistory(prev => {
       const existing = prev.find(h => h.date === entryDate);
       const taskData = completedTask ? { 
@@ -617,6 +640,31 @@ export default function Pomodoro() {
       .map(day => day.label)
       .join(', ');
     return labels ? labels : 'Specific days';
+  };
+
+  const buildNextRecurringTask = (task: Task): Task | null => {
+    const nextDate = getNextRecurringDate(task);
+    if (!nextDate) return null;
+
+    const nextTaskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    return {
+      ...task,
+      id: nextTaskId,
+      completed: false,
+      completedAt: undefined,
+      actPomos: 0,
+      startTime: undefined,
+      endTime: undefined,
+      focusedMinutes: undefined,
+      subtasks: task.subtasks?.map(subtask => ({
+        ...subtask,
+        id: `${nextTaskId}-${subtask.id}`,
+        completed: false,
+      })),
+      scheduledDate: nextDate,
+      reminderSent: false,
+      repeatDays: task.repeatDays ? [...task.repeatDays] : [],
+    };
   };
 
   const exportBackup = () => {
@@ -872,8 +920,8 @@ export default function Pomodoro() {
     });
   };
 
-  const focusedMinutesForTask = (taskId: string) => {
-    const priorMinutes = history.reduce((total, day) => {
+  const historyFocusForTask = (taskId: string) =>
+    history.reduce((total, day) => {
       const linkedMinutes = (day.sessions ?? []).reduce((sum, session) => {
         if (!session.taskIds?.includes(taskId)) return sum;
         const minutes = Number(session.minutes);
@@ -882,12 +930,13 @@ export default function Pomodoro() {
       return total + linkedMinutes;
     }, 0);
 
+  const focusedMinutesForTask = (taskId: string) => {
     const currentMinutes =
       mode === 'focus' && activeTaskIds.includes(taskId)
         ? Math.max(0, Math.round(settings.focus - timeLeft / 60))
         : 0;
 
-    return priorMinutes + currentMinutes;
+    return historyFocusForTask(taskId) + currentMinutes;
   };
 
   const toggleTaskComplete = (id: string) => {
@@ -930,13 +979,13 @@ export default function Pomodoro() {
       });
 
       if (task.repeatEnabled) {
-        const nextDate = getNextRecurringDate(task);
-        if (nextDate) {
+        const nextTask = buildNextRecurringTask(task);
+        if (nextTask) {
           setTasks(prev => {
             const duplicateExists = prev.some(t =>
               t.id !== task.id &&
               t.title === task.title &&
-              t.scheduledDate === nextDate &&
+              t.scheduledDate === nextTask.scheduledDate &&
               t.repeatEnabled &&
               t.repeatType === task.repeatType
             );
@@ -945,27 +994,9 @@ export default function Pomodoro() {
               return prev.map(t => t.id === id ? updatedTask : t);
             }
 
-            const nextTaskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
             return [
               ...prev.map(t => t.id === id ? updatedTask : t),
-              {
-                ...task,
-                id: nextTaskId,
-                completed: false,
-                completedAt: undefined,
-                actPomos: 0,
-                startTime: undefined,
-                endTime: undefined,
-                focusedMinutes: undefined,
-                subtasks: task.subtasks?.map(subtask => ({
-                  ...subtask,
-                  id: `${nextTaskId}-${subtask.id}`,
-                  completed: false,
-                })),
-                scheduledDate: nextDate,
-                reminderSent: false,
-                repeatDays: task.repeatDays ? [...task.repeatDays] : [],
-              },
+              nextTask,
             ];
           });
           return;
@@ -973,6 +1004,127 @@ export default function Pomodoro() {
       }
     }
     setTasks(tasks.map(t => t.id === id ? updatedTask : t));
+  };
+
+  const openLogTask = () => {
+    setLogTaskId('');
+    setLogTaskTitle('');
+    setLogTaskDate(dayKey());
+    setLogTaskStart('');
+    setLogTaskEnd('');
+    setLogTaskError('');
+    setIsLogTaskOpen(true);
+  };
+
+  const logPastTask = (event: React.FormEvent) => {
+    event.preventDefault();
+    setLogTaskError('');
+
+    const existing = logTaskId
+      ? tasks.find(task => task.id === logTaskId && !task.completed)
+      : undefined;
+    if (logTaskId && !existing) {
+      setLogTaskError('That task is no longer available.');
+      return;
+    }
+
+    const title = (existing?.title ?? logTaskTitle).trim();
+    if (!title) {
+      setLogTaskError('Add a task name.');
+      return;
+    }
+    if (!logTaskDate) {
+      setLogTaskError('Choose a date.');
+      return;
+    }
+    if (logTaskDate > dayKey()) {
+      setLogTaskError('Choose today or an earlier date.');
+      return;
+    }
+
+    const startMinutes = timeToMinutes(logTaskStart);
+    const endMinutes = timeToMinutes(logTaskEnd);
+    if (startMinutes === null || endMinutes === null) {
+      setLogTaskError('Add a start time and an end time.');
+      return;
+    }
+    if (endMinutes <= startMinutes) {
+      setLogTaskError('End time must be after start time.');
+      return;
+    }
+
+    const minutes = endMinutes - startMinutes;
+    const startedAtDate = new Date(`${logTaskDate}T${logTaskStart}:00`);
+    const endedAtDate = new Date(`${logTaskDate}T${logTaskEnd}:00`);
+    if (Number.isNaN(startedAtDate.getTime()) || Number.isNaN(endedAtDate.getTime())) {
+      setLogTaskError('Those times could not be read. Try again.');
+      return;
+    }
+
+    const startedAt = startedAtDate.toISOString();
+    const endedAt = endedAtDate.toISOString();
+    const taskId = existing?.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const focusedMinutes = (existing ? historyFocusForTask(existing.id) : 0) + minutes;
+    const completedTask: Task = existing
+      ? {
+        ...existing,
+        completed: true,
+        completedAt: endedAt,
+        startTime: logTaskStart,
+        endTime: logTaskEnd,
+        focusedMinutes,
+        actPomos: existing.actPomos + 1,
+        subtasks: existing.subtasks?.map(subtask => ({ ...subtask, completed: true })),
+      }
+      : {
+        id: taskId,
+        title,
+        estPomos: 1,
+        actPomos: 1,
+        completed: true,
+        completedAt: endedAt,
+        startTime: logTaskStart,
+        endTime: logTaskEnd,
+        focusedMinutes,
+        scheduledDate: logTaskDate,
+        scheduledTime: logTaskStart,
+      };
+
+    const session: SessionRecord = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      startedAt,
+      endedAt,
+      minutes,
+      mode: 'focus',
+      taskIds: [taskId],
+      taskTitles: [title],
+      manual: true,
+    };
+
+    updateHistory(1, completedTask, session, logTaskDate);
+
+    if (existing) {
+      setActiveTaskIds(prev => prev.filter(id => id !== existing.id));
+      const nextTask = buildNextRecurringTask(existing);
+      setTasks(prev => {
+        const updated = prev.map(task => task.id === existing.id ? completedTask : task);
+        if (!nextTask) return updated;
+
+        const duplicateExists = prev.some(task =>
+          task.id !== existing.id &&
+          task.title === existing.title &&
+          task.scheduledDate === nextTask.scheduledDate &&
+          task.repeatEnabled &&
+          task.repeatType === existing.repeatType
+        );
+        return duplicateExists ? updated : [...updated, nextTask];
+      });
+    } else {
+      setTasks(prev => [...prev, completedTask]);
+    }
+
+    setIsLogTaskOpen(false);
+    setLogTaskError('');
   };
 
   const applyTemplate = (template: TaskTemplate) => {
@@ -1412,6 +1564,12 @@ export default function Pomodoro() {
       : 'Session complete. What did you do next?'
     : '';
   const today = new Date().toISOString().split('T')[0];
+  const loggableTasks = tasks.filter(task => !task.completed);
+  const logStartMinutes = timeToMinutes(logTaskStart);
+  const logEndMinutes = timeToMinutes(logTaskEnd);
+  const logMinutes = logStartMinutes !== null && logEndMinutes !== null && logEndMinutes > logStartMinutes
+    ? logEndMinutes - logStartMinutes
+    : 0;
   const completedToday = (task: Task) =>
     Boolean(task.completedAt && task.completedAt.startsWith(today));
   const visibleTasks = [
@@ -1455,6 +1613,7 @@ export default function Pomodoro() {
             </button>
             <button 
               onClick={() => setIsHistoryOpen(true)}
+              aria-label="Insights"
               className="p-2.5 rounded-xl hover:bg-indigo-100 dark:hover:bg-white/[0.05] transition-all text-gray-500 dark:text-[var(--foreground)] opacity-50 bg-[var(--surface)] border border-[var(--border)]"
             >
               <BarChart2 className="w-5 h-5" />
@@ -1703,12 +1862,27 @@ export default function Pomodoro() {
         <section className="space-y-6">
           <div className="flex justify-between items-center px-2">
             <h3 className="text-lg font-bold text-[var(--foreground)]">Tasks</h3>
-            <button 
-              onClick={() => { if(confirm('Clear tasks?')) { setTasks([]); setActiveTaskIds([]); } }}
-              className="text-gray-400 hover:text-red-500 transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={openLogTask}
+                disabled={isActive}
+                title={isActive ? 'Pause the timer to log a task' : undefined}
+                aria-label="Log a past task"
+                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-[var(--accent)] transition enabled:hover:bg-[var(--accent-soft)] disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <Clock className="w-3.5 h-3.5" />
+                Log past
+              </button>
+              <button
+                type="button"
+                onClick={() => { if(confirm('Clear tasks?')) { setTasks([]); setActiveTaskIds([]); } }}
+                aria-label="Clear tasks"
+                className="text-gray-400 hover:text-red-500 transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
           </div>
           {isActive && (
             <p className="px-2 text-xs font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
@@ -2426,6 +2600,166 @@ export default function Pomodoro() {
         )}
       </AnimatePresence>
 
+      {/* Log Past Task Modal */}
+      <AnimatePresence>
+        {isLogTaskOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsLogTaskOpen(false)}
+              className="absolute inset-0 bg-black/40 backdrop-blur-md"
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Log a past task"
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl sm:p-8"
+            >
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                    Log a past task
+                  </h3>
+                  <p className="mt-1 text-xs text-[var(--foreground)] opacity-50">
+                    For work that happened without the timer.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsLogTaskOpen(false)}
+                  aria-label="Close log task"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={logPastTask}
+                onChange={() => { if (logTaskError) setLogTaskError(''); }}
+                className="space-y-4"
+              >
+                <div className="space-y-1.5">
+                  <label htmlFor="log-task-select" className="block text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                    Task
+                  </label>
+                  <select
+                    id="log-task-select"
+                    value={logTaskId}
+                    onChange={(event) => {
+                      setLogTaskId(event.target.value);
+                      setLogTaskError('');
+                    }}
+                    className="w-full rounded-xl bg-[var(--surface-secondary)] p-3 text-sm font-bold text-[var(--foreground)]"
+                  >
+                    <option value="">New task</option>
+                    {loggableTasks.map(task => (
+                      <option key={task.id} value={task.id}>{task.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {!logTaskId && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="log-task-title" className="block text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                      Task name
+                    </label>
+                    <input
+                      id="log-task-title"
+                      type="text"
+                      value={logTaskTitle}
+                      onChange={(event) => setLogTaskTitle(event.target.value)}
+                      placeholder="What did you finish?"
+                      className="w-full rounded-xl bg-[var(--surface-secondary)] p-3 text-sm font-bold text-[var(--foreground)] placeholder:opacity-40"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="log-task-date" className="block text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                    Date
+                  </label>
+                  <input
+                    id="log-task-date"
+                    type="date"
+                    max={dayKey()}
+                    value={logTaskDate}
+                    onChange={(event) => setLogTaskDate(event.target.value)}
+                    className="w-full rounded-xl bg-[var(--surface-secondary)] p-3 text-sm font-bold text-[var(--foreground)]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label htmlFor="log-task-start" className="block text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                      Start
+                    </label>
+                    <input
+                      id="log-task-start"
+                      type="time"
+                      value={logTaskStart}
+                      onChange={(event) => setLogTaskStart(event.target.value)}
+                      className="w-full rounded-xl bg-[var(--surface-secondary)] p-3 text-sm font-bold text-[var(--foreground)]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="log-task-end" className="block text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">
+                      Finished
+                    </label>
+                    <input
+                      id="log-task-end"
+                      type="time"
+                      value={logTaskEnd}
+                      onChange={(event) => setLogTaskEnd(event.target.value)}
+                      className="w-full rounded-xl bg-[var(--surface-secondary)] p-3 text-sm font-bold text-[var(--foreground)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl bg-[var(--surface-secondary)] px-3 py-2.5 text-xs">
+                  <span className="font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Focused time
+                  </span>
+                  <span className="font-black text-[var(--accent)]">
+                    {logMinutes > 0 ? formatMinutes(logMinutes) : 'Add times'}
+                  </span>
+                </div>
+
+                <p className="text-[10px] leading-relaxed text-[var(--foreground)] opacity-50">
+                  This marks the task complete and adds a manual session to Insights.
+                </p>
+
+                {logTaskError && (
+                  <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-600 dark:bg-red-500/10 dark:text-red-300">
+                    {logTaskError}
+                  </p>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsLogTaskOpen(false)}
+                    className="flex-1 rounded-xl px-4 py-3 text-sm font-bold text-[var(--foreground)] opacity-60 transition hover:opacity-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:shadow-xl"
+                  >
+                    Log task
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Templates Modal */}
       <AnimatePresence>
         {isTemplatesOpen && (
@@ -2462,7 +2796,7 @@ export default function Pomodoro() {
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="relative w-full max-w-lg bg-[var(--surface)] rounded-[2rem] p-8 shadow-2xl border border-[var(--border)] max-h-[80vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-6 sticky top-0 bg-[var(--surface)] py-2 z-10">
                 <h3 className="text-lg font-black uppercase tracking-widest text-[var(--foreground)] opacity-70">Insights</h3>
-                <button onClick={() => setIsHistoryOpen(false)}><X className="w-5 h-5" /></button>
+                <button onClick={() => setIsHistoryOpen(false)} aria-label="Close insights"><X className="w-5 h-5" /></button>
               </div>
 
               <div className="flex gap-2 mb-8">
@@ -2598,7 +2932,14 @@ export default function Pomodoro() {
                                   {' to '}
                                   {formatSessionTime(session.endedAt)}
                                 </span>
-                                <span className="opacity-60">{session.minutes ?? 0} min</span>
+                                <span className="flex items-center gap-2 opacity-60">
+                                  {session.manual && (
+                                    <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[var(--accent)]">
+                                      Manual
+                                    </span>
+                                  )}
+                                  {session.minutes ?? 0} min
+                                </span>
                               </div>
                               <p className="text-[11px] text-[var(--foreground)] opacity-60 mt-1">
                                 {session.taskTitles && session.taskTitles.length > 0 ? session.taskTitles.join(' + ') : 'Unlinked focus'}

@@ -6,6 +6,7 @@ export type SessionRecord = {
   mode?: string;
   taskIds?: string[];
   taskTitles?: string[];
+  manual?: boolean;
 };
 
 export type HistoryEntry = {
