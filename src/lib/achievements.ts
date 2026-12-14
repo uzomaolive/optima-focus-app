@@ -20,7 +20,10 @@ export type AchievementMetric =
   | 'tasksCompleted'
   | 'destinations'
   | 'decorUnlocked'
-  | 'longestSession';
+  | 'longestSession'
+  | 'earlySessions'
+  | 'lateSessions'
+  | 'comebacks';
 
 export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'special';
 
@@ -43,7 +46,11 @@ export type AchievementIcon =
   | 'compass'
   | 'globe'
   | 'palette'
-  | 'home';
+  | 'home'
+  | 'sunrise'
+  | 'moon'
+  | 'zap'
+  | 'rotate';
 
 export type Achievement = {
   id: string;
@@ -181,6 +188,36 @@ export const ACHIEVEMENTS: Achievement[] = [
     icon: 'flame',
   },
   {
+    id: 'early-bird',
+    title: 'Early Bird',
+    description: 'Start a focus session before 7 AM.',
+    category: 'consistency',
+    metric: 'earlySessions',
+    target: 1,
+    tier: 'bronze',
+    icon: 'sunrise',
+  },
+  {
+    id: 'night-owl',
+    title: 'Night Owl',
+    description: 'Finish a focus session after 10 PM.',
+    category: 'consistency',
+    metric: 'lateSessions',
+    target: 1,
+    tier: 'silver',
+    icon: 'moon',
+  },
+  {
+    id: 'comeback-kid',
+    title: 'Comeback Kid',
+    description: 'Return to focus after a week away.',
+    category: 'consistency',
+    metric: 'comebacks',
+    target: 1,
+    tier: 'silver',
+    icon: 'rotate',
+  },
+  {
     id: 'first-journal',
     title: 'First Reflection',
     description: 'Write your first journal entry.',
@@ -290,6 +327,16 @@ export const ACHIEVEMENTS: Achievement[] = [
     tier: 'silver',
     icon: 'clock',
   },
+  {
+    id: 'deep-worker',
+    title: 'Deep Worker',
+    description: 'Finish a focus session of 90 minutes or more.',
+    category: 'focus',
+    metric: 'longestSession',
+    target: 90,
+    tier: 'gold',
+    icon: 'zap',
+  },
 ];
 
 const activeDatesFrom = (history: HistoryEntry[], focusMinutes: number) =>
@@ -353,6 +400,23 @@ export const buildAchievementStats = ({
     (destination) => lifetimeMinutes >= destination.hours * 60,
   ).length;
   const decorUnlocked = DECOR_ITEMS.filter((item) => isUnlocked(item.rule, decorStats)).length;
+  const startingHours = history.flatMap((entry) =>
+    (entry.sessions ?? [])
+      .map((session) => (session.startedAt ? new Date(session.startedAt) : null))
+      .filter((date): date is Date => Boolean(date && !Number.isNaN(date.getTime())))
+      .map((date) => date.getHours()),
+  );
+  const earlySessions = startingHours.filter((hour) => hour < 7).length;
+  const lateSessions = startingHours.filter((hour) => hour >= 22 || hour < 4).length;
+
+  let comebacks = 0;
+  for (let index = 1; index < activeDates.length; index += 1) {
+    const previous = Date.parse(`${activeDates[index - 1]}T00:00:00Z`);
+    const next = Date.parse(`${activeDates[index]}T00:00:00Z`);
+    if (next - previous >= 7 * 24 * 60 * 60 * 1000) {
+      comebacks += 1;
+    }
+  }
 
   return {
     minutes: lifetimeMinutes,
@@ -364,6 +428,9 @@ export const buildAchievementStats = ({
     destinations,
     decorUnlocked,
     longestSession,
+    earlySessions,
+    lateSessions,
+    comebacks,
   };
 };
 
@@ -408,6 +475,15 @@ export const formatAchievementValue = (achievement: Achievement, value: number) 
   }
   if (achievement.metric === 'destinations') {
     return `${value} ${value === 1 ? 'destination' : 'destinations'}`;
+  }
+  if (achievement.metric === 'earlySessions') {
+    return `${value} ${value === 1 ? 'early session' : 'early sessions'}`;
+  }
+  if (achievement.metric === 'lateSessions') {
+    return `${value} ${value === 1 ? 'late session' : 'late sessions'}`;
+  }
+  if (achievement.metric === 'comebacks') {
+    return `${value} ${value === 1 ? 'comeback' : 'comebacks'}`;
   }
   return `${value} ${value === 1 ? 'item' : 'items'}`;
 };

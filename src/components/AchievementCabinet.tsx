@@ -19,11 +19,15 @@ import {
   ListChecks,
   Lock,
   Medal,
+  Moon,
   Palette,
+  RotateCcw,
   Sparkles,
   Sun,
+  Sunrise,
   Trophy,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   ACHIEVEMENT_CATEGORIES,
@@ -58,6 +62,10 @@ const ICONS: Record<AchievementIcon, React.ComponentType<{ className?: string }>
   globe: Globe,
   palette: Palette,
   home: Home,
+  sunrise: Sunrise,
+  moon: Moon,
+  zap: Zap,
+  rotate: RotateCcw,
 };
 
 const TIER_STYLES: Record<AchievementTier, string> = {

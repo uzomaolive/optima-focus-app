@@ -17,7 +17,7 @@ The cabinet lives in the World. A card previews the collection, and a panel show
 
 In scope:
 
-- A derived achievement model with 21 badges across six categories.
+- A derived achievement model with 25 badges across six categories.
 - A cabinet card in the World with an earned count, a new count, and a shelf preview.
 - A cabinet panel with a next badge, category filters, locked progress, and new tags.
 - A small seen state so new badges are acknowledged once.
@@ -54,7 +54,10 @@ type AchievementMetric =
   | 'tasksCompleted'
   | 'destinations'
   | 'decorUnlocked'
-  | 'longestSession';
+  | 'longestSession'
+  | 'earlySessions'
+  | 'lateSessions'
+  | 'comebacks';
 
 type Achievement = {
   id: string;
@@ -80,6 +83,9 @@ The evaluated badge adds `value`, `progress`, and `unlocked`.
 - Unlocked destination count from lifetime minutes.
 - Unlocked decor item count from the existing decor rules.
 - Longest single session in minutes.
+- Focus sessions started before 7 AM local time.
+- Focus sessions started after 10 PM or before 4 AM local time.
+- Comebacks after a gap of seven or more inactive days.
 
 No focus, history, task, journal, or decor data is duplicated.
 
@@ -97,6 +103,9 @@ No focus, history, task, journal, or decor data is duplicated.
 | thirty-days | A Month of Focus | Consistency | activeDays | 30 | silver |
 | hundred-days | Hundred Days | Consistency | activeDays | 100 | gold |
 | seven-day-streak | Seven in a Row | Consistency | longestStreak | 7 | silver |
+| early-bird | Early Bird | Consistency | earlySessions | 1 | bronze |
+| night-owl | Night Owl | Consistency | lateSessions | 1 | silver |
+| comeback-kid | Comeback Kid | Consistency | comebacks | 1 | silver |
 | first-journal | First Reflection | Reflection | journalEntries | 1 | bronze |
 | ten-journals | Ten Reflections | Reflection | journalEntries | 10 | silver |
 | fifty-journals | Fifty Reflections | Reflection | journalEntries | 50 | gold |
@@ -108,6 +117,7 @@ No focus, history, task, journal, or decor data is duplicated.
 | four-decor | Nest Builder | Room | decorUnlocked | 8 | silver |
 | all-decor | Collector | Room | decorUnlocked | 16 | gold |
 | deep-session | Deep Focus | Focus | longestSession | 45 | silver |
+| deep-worker | Deep Worker | Focus | longestSession | 90 | gold |
 
 Free decor counts as unlocked. `Nest Builder` therefore starts at 4 of 8 with no decor work.
 
@@ -129,7 +139,7 @@ Achievements are derived, but the app needs to know which earned badges the user
 Place an `AchievementCard` after the room scene and before the journal and focus actions.
 
 - Header: Achievement Cabinet.
-- Earned count: `X of 21`.
+- Earned count: `X of 25`.
 - New pill when the new count is above zero.
 - A small shelf row with up to four badge medallions. Show the most advanced earned badges, or the first locked badges when the collection is empty.
 - A progress bar for earned badges.
@@ -187,7 +197,7 @@ There is no unit test runner in this repository. Verify with TypeScript, lint, t
 
 Browser checks:
 
-1. Empty state: 0 of 21, first badge locked, next badge is First Step.
+1. Empty state: 0 of 25, first badge locked, next badge is First Step.
 2. Seeded 30-day history: earned badges, locked progress, next badge, and category filters.
 3. Seen state: first visit shows new count, closing marks seen, reopening shows no new tags.
 4. Mobile at 390px and 320px, desktop at 1280px.
@@ -201,7 +211,7 @@ Browser checks:
 
 ## Success criteria
 
-- [x] 21 badges render with correct earned and locked states.
+- [x] 25 badges render with correct earned and locked states.
 - [x] Earned counts match seeded lifetime data.
 - [x] Locked badges show accurate progress.
 - [x] The next badge is First Step when the collection is empty, then the closest locked badge by progress.
