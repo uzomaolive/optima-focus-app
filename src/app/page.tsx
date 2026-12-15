@@ -19,6 +19,8 @@ const NAV_ITEMS = [
 
 export default function Home() {
   const [activeView, setActiveView] = useState<View>('pomodoro');
+  const [calendarDate, setCalendarDate] = useState<string | null>(null);
+  const [journalDate, setJournalDate] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   // Initialize dark mode from system preference
@@ -62,10 +64,29 @@ export default function Home() {
     </button>
   );
 
+  const openView = (view: View) => {
+    if (view === 'calendar') setCalendarDate(null);
+    if (view === 'journal') setJournalDate(null);
+    setActiveView(view);
+    window.scrollTo(0, 0);
+  };
+
+  const openJournalAt = (date?: string) => {
+    setJournalDate(date ?? null);
+    setActiveView('journal');
+    window.scrollTo(0, 0);
+  };
+
+  const openCalendarAt = (date: string) => {
+    setCalendarDate(date);
+    setActiveView('calendar');
+    window.scrollTo(0, 0);
+  };
+
   const navButtons = NAV_ITEMS.map(({ id, label, Icon }) => (
     <button
       key={id}
-      onClick={() => setActiveView(id)}
+      onClick={() => openView(id)}
       className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition sm:px-6 sm:text-base ${
         activeView === id
           ? 'bg-[var(--accent)] text-white shadow-lg'
@@ -101,12 +122,13 @@ export default function Home() {
       </div>
       {activeView === 'world' && (
         <World
-          onStartFocus={() => setActiveView('pomodoro')}
-          onOpenJournal={() => setActiveView('journal')}
+          onStartFocus={() => openView('pomodoro')}
+          onOpenJournal={openJournalAt}
+          onOpenCalendar={openCalendarAt}
         />
       )}
-      {activeView === 'calendar' && <Calendar />}
-      {activeView === 'journal' && <Journal />}
+      {activeView === 'calendar' && <Calendar initialDate={calendarDate} />}
+      {activeView === 'journal' && <Journal initialDate={journalDate} />}
     </main>
   );
 }

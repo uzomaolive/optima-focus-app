@@ -13,6 +13,7 @@ In scope:
 - Focus by project, using task project data from sessions.
 - Insight cards for best focus time, average session length, and active days.
 - A GitHub-style focus heatmap for the last year.
+- Hover and focus tooltips, a clickable day breakdown, and jumps to Calendar or Journal. See `SPEC-heatmap-interactions.md`.
 - A journal action that turns "What should you focus on tomorrow?" into a scheduled task.
 - Existing data only. No new localStorage key.
 
@@ -39,7 +40,7 @@ Derived values:
 - **Best focus time:** the local hour with the most focused minutes across sessions that have `startedAt`.
 - **Average session:** total focus minutes divided by total sessions.
 - **Active days:** days with focus minutes above zero in the last year.
-- **Heatmap:** one cell per day for the last 365 days, intensity scaled by minutes.
+- **Heatmap:** one cell per day for the last 365 days, intensity scaled by minutes, with the day's session count for tooltips and breakdowns.
 
 ## Dashboard Experience
 
@@ -48,6 +49,9 @@ Derived values:
 - Three insight cards: Best focus time, Average session, Active days.
 - Project breakdown with colored bars and minutes.
 - Heatmap with month labels, a less-to-more legend, and a summary line.
+- Each heatmap square is a button. Hover or focus shows the exact date, duration, and session count.
+- Selecting a square opens a day breakdown with tasks, sessions, metrics, and Open in Journal and Open in Calendar actions.
+- Jumps open the selected date in the chosen view.
 - The heatmap scrolls horizontally on small screens.
 - Empty states for no history and no project data.
 - All values remain readable without color.
@@ -64,8 +68,10 @@ Derived values:
 
 ## Accessibility
 
-- The heatmap has a text summary and each cell has a date and minutes label.
+- The heatmap has a text summary and each cell has a date, minutes, and session label.
 - Charts are backed by real text values, not color alone.
+- Heatmap cells are buttons with visible focus and selected states, and tooltips also appear on keyboard focus.
+- Day breakdown updates use a polite live region.
 - Buttons have visible focus states and clear labels.
 
 ## Success Criteria
@@ -75,6 +81,8 @@ Derived values:
 - Project bars match seeded sessions and task projects.
 - Best focus time and average session match seeded sessions.
 - The heatmap covers 365 days and scales intensity correctly.
+- Hovering or focusing a cell shows the date, duration, and session count.
+- Selecting a cell opens that day's breakdown, and its jump actions open the same date in Calendar or Journal.
 - The journal button creates a real task for tomorrow and avoids duplicates.
 - No new localStorage key.
 - Hydration errors stay at zero.

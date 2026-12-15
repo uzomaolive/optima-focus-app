@@ -111,7 +111,7 @@ const thoughtFor = (date: string) => DAILY_THOUGHTS[dayOfYear(date) % DAILY_THOU
 
 const moodLabel = (mood: number | null) => MOODS.find((item) => item.value === mood)?.label ?? 'No mood yet';
 
-export default function Journal() {
+export default function Journal({ initialDate }: { initialDate?: string | null } = {}) {
   // The Journal tab only mounts on the client, so reading saved data in the
   // initializer cannot cause a hydration mismatch.
   const [data] = useState(() => ({
@@ -123,7 +123,7 @@ export default function Journal() {
   }));
   const [entries, setEntries] = useState<JournalEntry[]>(data.entries);
   const [tasks, setTasks] = useState<TaskRecord[]>(data.tasks);
-  const [selectedDate, setSelectedDate] = useState(() => dayKey());
+  const [selectedDate, setSelectedDate] = useState(() => initialDate ?? dayKey());
   const [hasSaved, setHasSaved] = useState(false);
   const [capsules, setCapsules] = useState<TimeCapsule[]>(() => loadTimeCapsules());
   const [capsuleOpen, setCapsuleOpen] = useState(false);

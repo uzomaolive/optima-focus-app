@@ -85,15 +85,20 @@ const initializeTemplates = (): TaskTemplate[] => {
   }
 };
 
-export default function Calendar() {
+export default function Calendar({ initialDate }: { initialDate?: string | null } = {}) {
   const [tasks, setTasks] = useState<Task[]>(() => initializeTasks());
   const [templates, setTemplates] = useState<TaskTemplate[]>(() => initializeTemplates());
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [projectGoals, setProjectGoals] = useState<Record<string, number>>(() => initializeProjectGoals());
   const [goalInputs, setGoalInputs] = useState<Record<string, string>>({});
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [currentDate, setCurrentDate] = useState(() => {
+    const date = initialDate ? new Date(`${initialDate}T12:00:00`) : new Date();
+    return Number.isNaN(date.getTime()) ? new Date() : date;
+  });
+  const [selectedDate, setSelectedDate] = useState<string | null>(
+    () => initialDate ?? new Date().toISOString().split('T')[0],
+  );
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editEstPomos, setEditEstPomos] = useState(1);
@@ -110,11 +115,6 @@ export default function Calendar() {
   const [newRepeatEnabled, setNewRepeatEnabled] = useState(false);
   const [newRepeatType, setNewRepeatType] = useState<RepeatType>('none');
   const [newRepeatDays, setNewRepeatDays] = useState<number[]>([]);
-
-  // Set selected date to today
-  useEffect(() => {
-    setSelectedDate(new Date().toISOString().split('T')[0]);
-  }, []);
 
   // Save tasks to localStorage whenever they change
   useEffect(() => {

@@ -22,7 +22,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Virtual Focus Companion: Momo focuses with you, names the linked task, and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
-- GitHub-style focus heatmap for the last year
+- GitHub-style focus heatmap with hover tooltips, day breakdowns, and jumps to Calendar or Journal
 - Distraction tracker for pauses, early stops, and time away, with optional reasons
 - Phone reminders through ntfy that work when the app is closed
 - Session check-in when a focus session ends, plus restore after a reload or away time
@@ -60,7 +60,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 The World tab turns your focus history into a room. The plant grows through six stages based on lifetime focus minutes: Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree. Active days in the last week add flowers, and every 100 focus minutes adds a level. The room reads the same history as Insights, so there is no second copy of your data.
 
-Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap. The heatmap scrolls sideways on small screens.
+Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap.
+
+Hover or focus a heatmap square to see the exact date, focused time, and completed sessions. Click a square to open that day's breakdown with completed tasks and sessions, then jump to the same date in Calendar or Journal. The heatmap scrolls sideways on small screens.
 
 Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo focuses with you and names the linked task when there is one. During breaks, Momo is on a break with you. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
 
