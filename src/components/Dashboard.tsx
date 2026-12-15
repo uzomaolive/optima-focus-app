@@ -1,5 +1,5 @@
-import React from 'react';
-import { Calendar, Clock, Timer } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Calendar, Clock, Timer, X } from 'lucide-react';
 import {
   dayKey,
   focusMinutesFor,
@@ -20,14 +20,93 @@ const PROJECTS: Record<string, { name: string; color: string }> = {
 
 const FALLBACK_PROJECT = { name: 'Unassigned', color: '#94a3b8' };
 
+type HeatmapDay = {
+  key: string;
+  minutes: number;
+  sessions: number;
+  date: Date;
+};
+
+type HeatmapTooltip = {
+  day: HeatmapDay;
+  left: number;
+  top: number;
+  placement: 'above' | 'below';
+};
+
+type CompletedTaskRow = {
+  title?: string;
+  startTime?: string;
+  endTime?: string;
+  focusedMinutes?: number;
+};
+
+const formatHeatmapDate = (date: Date) =>
+  date.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const formatHeatmapLongDate = (date: Date) =>
+  date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const sessionLabel = (count: number) => `${count} ${count === 1 ? 'session' : 'sessions'}`;
+
+const formatSessionClock = (iso?: string) => {
+  if (!iso) return '--:--';
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? '--:--'
+    : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
 type DashboardProps = {
   history: HistoryEntry[];
   tasks: TaskRecord[];
   focus: number;
   interruptions: InterruptionEvent[];
+  onOpenJournal?: (date: string) => void;
+  onOpenCalendar?: (date: string) => void;
 };
 
-export default function Dashboard({ history, tasks, focus, interruptions }: DashboardProps) {
+export default function Dashboard({
+  history,
+  tasks,
+  focus,
+  interruptions,
+  onOpenJournal,
+  onOpenCalendar,
+}: DashboardProps) {
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const [heatmapTooltip, setHeatmapTooltip] = useState<HeatmapTooltip | null>(null);
+
+  useEffect(() => {
+    if (!heatmapTooltip) return;
+    const hideTooltip = () => setHeatmapTooltip(null);
+    window.addEventListener('scroll', hideTooltip, true);
+    window.addEventListener('resize', hideTooltip);
+    return () => {
+      window.removeEventListener('scroll', hideTooltip, true);
+      window.removeEventListener('resize', hideTooltip);
+    };
+  }, [heatmapTooltip]);
+
+  useEffect(() => {
+    if (!selectedDayKey) return;
+    document
+      .getElementById('heatmap-day-breakdown')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [selectedDayKey]);
+
   const weekDays = Array.from({ length: 7 }, (_, index) => {
     const key = dayKey(index - 6);
     const stats = getDayStats(history, key, focus);
@@ -149,12 +228,14 @@ export default function Dashboard({ history, tasks, focus, interruptions }: Dash
   start.setUTCDate(start.getUTCDate() - 364);
   start.setUTCDate(start.getUTCDate() - start.getUTCDay());
 
-  const days: { key: string; minutes: number; date: Date }[] = [];
+  const days: HeatmapDay[] = [];
   for (const cursor = new Date(start); cursor <= today; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const key = cursor.toISOString().slice(0, 10);
+    const stats = getDayStats(history, key, focus);
     days.push({
       key,
-      minutes: getDayStats(history, key, focus).minutes,
+      minutes: stats.minutes,
+      sessions: stats.sessions,
       date: new Date(cursor),
     });
   }
@@ -191,6 +272,38 @@ export default function Dashboard({ history, tasks, focus, interruptions }: Dash
       backgroundColor: intensity === 0 ? 'var(--surface-secondary)' : 'var(--accent)',
       opacity: intensity === 0 ? 1 : 0.25 + intensity * 0.17,
     };
+  };
+
+  const selectedDay = selectedDayKey
+    ? days.find((day) => day.key === selectedDayKey)
+    : undefined;
+  const selectedEntry = selectedDayKey
+    ? history.find((entry) => entry.date === selectedDayKey)
+    : undefined;
+  const selectedStats = selectedDayKey
+    ? getDayStats(history, selectedDayKey, focus)
+    : undefined;
+  const selectedCompletedTasks = ((selectedEntry?.completedTasks ?? []) as CompletedTaskRow[])
+    .filter((task) => Boolean(task?.title));
+  const selectedSessions = selectedEntry?.sessions ?? [];
+  const selectedInterruptions = selectedDayKey
+    ? interruptions.filter((event) => event.date === selectedDayKey).length
+    : 0;
+
+  const showHeatmapTooltip = (day: HeatmapDay, element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
+    const placement = rect.top < 96 ? 'below' : 'above';
+    const halfWidth = Math.min(105, window.innerWidth / 2);
+    const left = Math.min(
+      Math.max(rect.left + rect.width / 2, halfWidth),
+      window.innerWidth - halfWidth,
+    );
+    setHeatmapTooltip({
+      day,
+      left,
+      top: placement === 'below' ? rect.bottom + 6 : rect.top - 6,
+      placement,
+    });
   };
 
   return (
@@ -334,7 +447,12 @@ export default function Dashboard({ history, tasks, focus, interruptions }: Dash
           </p>
         </div>
 
-        <div className="mt-4 overflow-x-auto pb-2" role="img" aria-label={`Focus heatmap for the last year. ${activeDays} active days, ${formatMinutes(yearMinutes)} focused.`}>
+        <div
+          className="mt-4 overflow-x-auto pb-2"
+          role="group"
+          aria-label={`Focus heatmap for the last year. ${activeDays} active days, ${formatMinutes(yearMinutes)} focused. Select a day for details.`}
+          onScroll={() => setHeatmapTooltip(null)}
+        >
           <div className="min-w-max">
             <div className="mb-1 flex gap-[2px]">
               {monthLabels.map((label, index) => (
@@ -355,19 +473,42 @@ export default function Dashboard({ history, tasks, focus, interruptions }: Dash
               }}
             >
               {weeks.map((week, weekIndex) =>
-                week.map((day, dayIndex) => (
-                  <div
-                    key={`${weekIndex}-${dayIndex}-${day.key}`}
-                    title={`${day.date.toLocaleDateString([], {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      timeZone: 'UTC',
-                    })}: ${formatMinutes(day.minutes)}`}
-                    className="h-[10px] w-[10px] rounded-[2px]"
-                    style={cellStyle(day.minutes)}
-                  />
-                )),
+                week.map((day, dayIndex) => {
+                  const selected = selectedDayKey === day.key;
+                  return (
+                    <button
+                      key={`${weekIndex}-${dayIndex}-${day.key}`}
+                      type="button"
+                      data-heatmap-date={day.key}
+                      aria-label={`${formatHeatmapDate(day.date)}: ${formatMinutes(day.minutes)} focused, ${sessionLabel(day.sessions)}. View day details.`}
+                      aria-pressed={selected}
+                      aria-describedby={
+                        heatmapTooltip?.day.key === day.key ? 'focus-heatmap-tooltip' : undefined
+                      }
+                      onMouseEnter={(event) => showHeatmapTooltip(day, event.currentTarget)}
+                      onMouseLeave={() =>
+                        setHeatmapTooltip((current) =>
+                          current?.day.key === day.key ? null : current,
+                        )
+                      }
+                      onFocus={(event) => showHeatmapTooltip(day, event.currentTarget)}
+                      onBlur={() => setHeatmapTooltip(null)}
+                      onClick={() => {
+                        setSelectedDayKey((current) =>
+                          current === day.key ? null : day.key,
+                        );
+                        setHeatmapTooltip(null);
+                      }}
+                      className="h-[10px] w-[10px] appearance-none rounded-[2px] border-0 p-0 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 focus-visible:outline-none"
+                      style={{
+                        ...cellStyle(day.minutes),
+                        ...(selected
+                          ? { outline: '2px solid var(--accent)', outlineOffset: '1px' }
+                          : {}),
+                      }}
+                    />
+                  );
+                }),
               )}
             </div>
           </div>
@@ -388,10 +529,193 @@ export default function Dashboard({ history, tasks, focus, interruptions }: Dash
           <span className="ml-1">More</span>
         </div>
         <p className="mt-2 text-right text-[9px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-40 sm:hidden">
-          Scroll to see the full year
+          Tap a square to see that day
         </p>
+
+        {selectedDay && selectedStats && (
+          <div
+            id="heatmap-day-breakdown"
+            aria-live="polite"
+            className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                  Day breakdown
+                </p>
+                <h3 className="mt-1 text-base font-black tracking-tight text-[var(--foreground)]">
+                  {formatHeatmapLongDate(selectedDay.date)}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDayKey(null)}
+                aria-label="Close day breakdown"
+                className="rounded-lg p-1 text-[var(--foreground)] opacity-50 transition hover:bg-[var(--surface)] hover:opacity-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <DayMetric label="Focused" value={formatMinutes(selectedStats.minutes)} />
+              <DayMetric label="Sessions" value={String(selectedStats.sessions)} />
+              <DayMetric label="Tasks" value={String(selectedCompletedTasks.length)} />
+              <DayMetric label="Interruptions" value={String(selectedInterruptions)} />
+            </div>
+
+            {(onOpenJournal || onOpenCalendar) && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {onOpenJournal && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenJournal(selectedDay.key)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:shadow-md"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Open in Journal
+                  </button>
+                )}
+                {onOpenCalendar && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCalendar(selectedDay.key)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)]"
+                  >
+                    <Calendar className="h-3.5 w-3.5" />
+                    Open in Calendar
+                  </button>
+                )}
+              </div>
+            )}
+
+            {selectedStats.minutes === 0 &&
+            selectedSessions.length === 0 &&
+            selectedCompletedTasks.length === 0 ? (
+              <p className="mt-4 text-xs font-semibold text-[var(--foreground)] opacity-50">
+                No focus logged on this day.
+              </p>
+            ) : (
+              <>
+                <div className="mt-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Completed tasks
+                  </p>
+                  {selectedCompletedTasks.length > 0 ? (
+                    <ul className="mt-2 space-y-2">
+                      {selectedCompletedTasks.map((task, index) => {
+                        const detail = [
+                          task.startTime && task.endTime
+                            ? `${task.startTime} to ${task.endTime}`
+                            : null,
+                          task.focusedMinutes
+                            ? `${formatMinutes(task.focusedMinutes)} focused`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' • ');
+                        return (
+                          <li
+                            key={`${task.title}-${index}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2"
+                          >
+                            <span className="flex items-center gap-2 text-xs font-bold text-[var(--foreground)]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                              {task.title}
+                            </span>
+                            <span className="text-[10px] font-bold text-[var(--foreground)] opacity-60">
+                              {detail || 'Logged'}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-xs font-semibold text-[var(--foreground)] opacity-50">
+                      No completed tasks logged.
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Sessions
+                  </p>
+                  {selectedSessions.length > 0 ? (
+                    <ul className="mt-2 space-y-2">
+                      {selectedSessions.map((session, index) => (
+                        <li
+                          key={session.id ?? `${selectedDay.key}-${index}`}
+                          className="rounded-xl bg-[var(--surface)] px-3 py-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[var(--foreground)]">
+                            <span>
+                              {formatSessionClock(session.startedAt)} to{' '}
+                              {formatSessionClock(session.endedAt)}
+                            </span>
+                            <span className="opacity-60">
+                              {session.manual ? 'Manual • ' : ''}
+                              {session.minutes ?? 0} min
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[10px] text-[var(--foreground)] opacity-60">
+                            {session.taskTitles && session.taskTitles.length > 0
+                              ? session.taskTitles.join(' + ')
+                              : 'Unlinked focus'}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-xs font-semibold text-[var(--foreground)] opacity-50">
+                      {selectedStats.sessions > 0
+                        ? `${sessionLabel(selectedStats.sessions)} recorded without session details.`
+                        : 'No focus sessions logged.'}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
+
+      {heatmapTooltip && (
+        <div
+          role="tooltip"
+          id="focus-heatmap-tooltip"
+          className="pointer-events-none fixed z-[60] w-max max-w-[240px] rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs shadow-xl"
+          style={{
+            left: heatmapTooltip.left,
+            top: heatmapTooltip.top,
+            transform:
+              heatmapTooltip.placement === 'above'
+                ? 'translate(-50%, -100%)'
+                : 'translate(-50%, 0)',
+          }}
+        >
+          <p className="font-bold text-[var(--foreground)]">
+            {formatHeatmapDate(heatmapTooltip.day.date)}
+          </p>
+          <p className="mt-0.5 text-[11px] font-semibold text-[var(--foreground)] opacity-70">
+            {formatMinutes(heatmapTooltip.day.minutes)}{' '}
+            <span aria-hidden="true">•</span>{' '}
+            {sessionLabel(heatmapTooltip.day.sessions)}
+          </p>
+        </div>
+      )}
     </section>
+  );
+}
+
+function DayMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+      <p className="text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-black text-[var(--foreground)]">{value}</p>
+    </div>
   );
 }
 

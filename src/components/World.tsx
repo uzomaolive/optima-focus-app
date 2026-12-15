@@ -66,9 +66,11 @@ const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export default function World({
   onStartFocus,
   onOpenJournal,
+  onOpenCalendar,
 }: {
   onStartFocus: () => void;
-  onOpenJournal: () => void;
+  onOpenJournal: (date?: string) => void;
+  onOpenCalendar: (date: string) => void;
 }) {
   // The World tab only mounts on the client, so reading saved data in the
   // initializer cannot cause a hydration mismatch.
@@ -268,7 +270,7 @@ export default function World({
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
-              onClick={onOpenJournal}
+              onClick={() => onOpenJournal()}
               className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-3 text-sm font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)]"
             >
               <BookOpen className="h-4 w-4" />
@@ -322,6 +324,8 @@ export default function World({
           tasks={tasks}
           focus={focus}
           interruptions={interruptions}
+          onOpenJournal={(date) => onOpenJournal(date)}
+          onOpenCalendar={(date) => onOpenCalendar(date)}
         />
 
         {decorOpen && (
