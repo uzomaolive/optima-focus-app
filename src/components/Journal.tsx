@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, ChevronRight, NotebookPen, Plus } from 'lucide-react';
 import {
   dayKey,
@@ -10,6 +10,7 @@ import {
   loadHistory,
   loadTasks,
   notifyTasksChanged,
+  subscribeTasksChanged,
 } from '@/lib/focusData';
 import type { TaskRecord } from '@/lib/focusData';
 import { loadInterruptions } from '@/lib/interruptions';
@@ -125,6 +126,11 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
   const [tasks, setTasks] = useState<TaskRecord[]>(data.tasks);
   const [selectedDate, setSelectedDate] = useState(() => initialDate ?? dayKey());
   const [hasSaved, setHasSaved] = useState(false);
+
+  useEffect(() => {
+    const reloadTasks = () => setTasks(loadTasks());
+    return subscribeTasksChanged(reloadTasks);
+  }, []);
   const [capsules, setCapsules] = useState<TimeCapsule[]>(() => loadTimeCapsules());
   const [capsuleOpen, setCapsuleOpen] = useState(false);
 
@@ -142,7 +148,14 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
     tasks.some((task) => task.title === tomorrowTitle && task.scheduledDate === tomorrow);
 
   const addTomorrowTask = () => {
-    if (!tomorrowTitle || tomorrowTaskExists) return;
+    if (!tomorrowTitle) return;
+
+    // Read the latest saved list so a hidden timer update is not overwritten.
+    const currentTasks = loadTasks();
+    if (currentTasks.some((task) => task.title === tomorrowTitle && task.scheduledDate === tomorrow)) {
+      setTasks(currentTasks);
+      return;
+    }
 
     const newTask = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -159,7 +172,7 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
       repeatDays: [],
       reminderSent: false,
     };
-    const nextTasks = [...tasks, newTask];
+    const nextTasks = [...currentTasks, newTask];
 
     setTasks(nextTasks);
     try {

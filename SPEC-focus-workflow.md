@@ -54,8 +54,9 @@ tasks/                  Plan and task checklist
 | task-rollover | Move incomplete past scheduled tasks to today | task-order |
 | auto-start | Start the next focus or break after a completed timer | timer-visual |
 | manual-log | Add a completed task after the fact with start and finish times | task-time, session-log |
+| calendar-sync | Keep Pomodoro and Calendar tasks in sync, including undated tasks on today | task-order |
 
-Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover, auto-start, manual-log.
+Build order: timer-visual, parallel-focus, task-order, session-log, task-time, task-rollover, auto-start, manual-log, calendar-sync.
 
 ## Requirements
 
@@ -148,6 +149,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
   - linked tasks moving to the top on start, with a Focus stack label for two or more
   - task completion recording prior and current focus minutes
   - manual past-task logging for an existing task and a new task, including validation and history
+  - tasks added in Pomodoro appearing on Calendar, undated tasks showing on today, and changes syncing without overwriting
   - incomplete past tasks rolling to today while completed, future, and unscheduled tasks stay put
   - drag reorder and reload persistence
   - settings edit updates focus, short break, and long break
@@ -168,6 +170,7 @@ Build order: timer-visual, parallel-focus, task-order, session-log, task-time, t
 - Starting a session moves the linked tasks to the top. Two or more are grouped under a Focus stack label.
 - Completing a task records its prior linked session minutes plus the current focus elapsed time.
 - A past-task log marks the task complete, stores the entered start and finish times, and adds a manual session to the chosen day.
+- Tasks added in Pomodoro default to today, appear on Calendar, and changes from either view stay synchronized without overwriting newer tasks.
 - Incomplete tasks scheduled before today move to today without moving completed, future, or unscheduled tasks.
 - Dragging changes order, and the order is the same after reload.
 - Editing focus, short break, and long break in settings changes the idle timer and persists after reload.

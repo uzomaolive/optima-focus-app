@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, CheckCircle, Circle, Trash2, Plus, X, Calendar as CalendarIcon, Clock, Flag, Copy, Layout } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { loadTasks, notifyTasksChanged } from '@/lib/focusData';
+import { loadTasks, notifyTasksChanged, subscribeTasksChanged } from '@/lib/focusData';
 
 type RepeatType = 'none' | 'daily' | 'weekly' | 'specific';
 
@@ -26,6 +26,7 @@ interface Task {
   estPomos: number;
   actPomos: number;
   completed: boolean;
+  completedAt?: string;
   startTime?: string;
   endTime?: string;
   scheduledDate?: string;
@@ -116,10 +117,23 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
   const [newRepeatType, setNewRepeatType] = useState<RepeatType>('none');
   const [newRepeatDays, setNewRepeatDays] = useState<number[]>([]);
 
-  // Save tasks to localStorage whenever they change
+  // Keep Calendar in step with tasks added or changed in other views.
+  useEffect(() => {
+    const reloadTasks = () => {
+      const nextTasks = initializeTasks();
+      setTasks(prev =>
+        JSON.stringify(prev) === JSON.stringify(nextTasks) ? prev : nextTasks,
+      );
+    };
+    return subscribeTasksChanged(reloadTasks);
+  }, []);
+
+  // Save tasks to localStorage and tell the other task views.
   useEffect(() => {
     try {
-      localStorage.setItem('optima-tasks', JSON.stringify(tasks));
+      const serialized = JSON.stringify(tasks);
+      if (localStorage.getItem('optima-tasks') === serialized) return;
+      localStorage.setItem('optima-tasks', serialized);
       notifyTasksChanged();
     } catch (e) {
       console.error('Failed to save tasks:', e);
@@ -200,7 +214,9 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
     return null;
   };
 
-  const getTasksForDate = (dateStr: string) => tasks.filter(t => t.scheduledDate === dateStr);
+  const getTasksForDate = (dateStr: string) => tasks.filter(t =>
+    t.scheduledDate === dateStr || (!t.scheduledDate && dateStr === today)
+  );
   const getProjectsInUse = () => {
     const projects = new Set(tasks.map(t => t.project || 'personal'));
     return Array.from(projects);
@@ -284,7 +300,11 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
       const task = prev[targetIndex];
       const isNowCompleted = !task.completed;
       const updated = [...prev];
-      updated[targetIndex] = { ...task, completed: isNowCompleted };
+      updated[targetIndex] = {
+        ...task,
+        completed: isNowCompleted,
+        completedAt: isNowCompleted ? new Date().toISOString() : undefined,
+      };
 
       if (isNowCompleted && task.repeatEnabled) {
         const nextDate = getNextRecurringDate(task);
@@ -304,6 +324,7 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
               ...task,
               id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
               completed: false,
+              completedAt: undefined,
               actPomos: 0,
               startTime: undefined,
               endTime: undefined,
@@ -781,6 +802,7 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
                               e.stopPropagation();
                               toggleTaskComplete(task.id);
                             }}
+                            aria-label={task.completed ? 'Mark task incomplete' : 'Mark task complete'}
                             className="mt-0.5 flex-shrink-0"
                           >
                             {task.completed ? (
@@ -799,6 +821,11 @@ export default function Calendar({ initialDate }: { initialDate?: string | null 
                               }}>
                                 {PRESET_PROJECTS[task.project || 'personal']?.name}
                               </span>
+                              {!task.scheduledDate && (
+                                <span className="text-xs px-2 py-1 rounded bg-[var(--accent-soft)] text-[var(--accent)]">
+                                  Unscheduled
+                                </span>
+                              )}
                               {task.priority === 'high' && (
                                 <span className="text-xs px-2 py-1 rounded bg-red-500 bg-opacity-20 text-red-600 dark:text-red-400 flex items-center gap-1">
                                   <Flag size={12} /> High
