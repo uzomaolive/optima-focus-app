@@ -44,7 +44,7 @@ Delivery uses [ntfy.sh](https://ntfy.sh/) scheduled messages:
 
 The fixed `session-end` sequence id means a new schedule replaces the previous pending one. A failed request is logged and does not block the timer.
 
-When phone reminders are enabled, the in-app browser notification is skipped to avoid a duplicate alert. The chime and in-app check-in still run. When reminders are disabled, the browser notification remains the fallback.
+When phone reminders are enabled, the in-app browser notification is skipped to avoid a duplicate alert. The built-in timer alarm (see `SPEC-timer-alarm.md`) and in-app check-in still run. When reminders are disabled, the browser notification remains the fallback.
 
 ## Active session restore
 
