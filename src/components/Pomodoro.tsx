@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, Sparkles, BarChart2, Calendar, Edit2, Layout, Layers, Link2, ListChecks, GripVertical, Download, Upload, Check } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Play, Pause, SkipForward, Settings as SettingsIcon, CheckCircle, Trash2, Plus, X, RotateCcw, Clock, Timer, Sparkles, BarChart2, Calendar, Edit2, Layout, Layers, Link2, ListChecks, GripVertical, Download, Upload, Check, Bell } from 'lucide-react';
 import { motion, AnimatePresence, Reorder, useReducedMotion } from 'framer-motion';
 import CompanionAvatar, {
   COMPANION_NAME,
@@ -40,6 +41,7 @@ import {
   saveInterruptions,
 } from '@/lib/interruptions';
 import type { InterruptionEvent, InterruptionReason, InterruptionType } from '@/lib/interruptions';
+import { startAlarmSound, stopAlarmSound, unlockAlarmAudio } from '@/lib/alarm';
 
 // iOS Safari does not expose the Notification API outside installed web apps,
 // and some WebKit builds throw when constructing one. Feature detect and contain
@@ -188,7 +190,19 @@ type Settings = {
   long: number;
   autoStartBreaks: boolean;
   autoStartFocus: boolean;
+  alarmEnabled: boolean;
+  alarmVolume: number;
+  alarmVibrate: boolean;
 };
+
+type AlarmAlert = {
+  id: number;
+  title: string;
+  message: string;
+  taskTitles: string[];
+};
+
+type BrowserNotificationPermission = NotificationPermission | 'unsupported';
 
 const DEFAULT_SETTINGS: Settings = {
   focus: 25,
@@ -196,6 +210,9 @@ const DEFAULT_SETTINGS: Settings = {
   long: 15,
   autoStartBreaks: false,
   autoStartFocus: false,
+  alarmEnabled: true,
+  alarmVolume: 0.7,
+  alarmVibrate: true,
 };
 
 const initializeSettings = (): Settings => {
@@ -208,12 +225,19 @@ const initializeSettings = (): Settings => {
       const number = Number(value);
       return Number.isFinite(number) ? Math.min(180, Math.max(1, Math.round(number))) : fallback;
     };
+    const clampVolume = (value: unknown, fallback: number) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : fallback;
+    };
     return {
       focus: clamp(parsed?.focus, DEFAULT_SETTINGS.focus),
       short: clamp(parsed?.short, DEFAULT_SETTINGS.short),
       long: clamp(parsed?.long, DEFAULT_SETTINGS.long),
       autoStartBreaks: parsed?.autoStartBreaks === true,
       autoStartFocus: parsed?.autoStartFocus === true,
+      alarmEnabled: parsed?.alarmEnabled !== false,
+      alarmVolume: clampVolume(parsed?.alarmVolume, DEFAULT_SETTINGS.alarmVolume),
+      alarmVibrate: parsed?.alarmVibrate !== false,
     };
   } catch (e) {
     console.error('Failed to load settings:', e);
@@ -304,6 +328,11 @@ export default function Pomodoro() {
   const [sessionReview, setSessionReview] = useState<SessionReview | null>(null);
   const [sessionRecap, setSessionRecap] = useState<SessionRecap | null>(null);
   const [morningPlan, setMorningPlan] = useState<MorningPlan | null>(null);
+  const [alarmAlert, setAlarmAlert] = useState<AlarmAlert | null>(null);
+  const [alarmRinging, setAlarmRinging] = useState(false);
+  const [browserPermission, setBrowserPermission] = useState<BrowserNotificationPermission>(() =>
+    notificationsAvailable() ? Notification.permission : 'unsupported',
+  );
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const deadlineRef = useRef<number | null>(null);
@@ -393,10 +422,23 @@ export default function Pomodoro() {
     if (!notificationsAvailable() || Notification.permission !== 'default') return;
 
     try {
-      Notification.requestPermission()?.catch(() => {});
+      Notification.requestPermission()
+        ?.then(permission => setBrowserPermission(permission))
+        .catch(() => {});
     } catch (error) {
       console.warn('Could not request notification permission:', error);
     }
+  }, []);
+
+  // Unlock the alarm audio on the first interaction so a restored timer can ring.
+  useEffect(() => {
+    const unlock = () => unlockAlarmAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
   }, []);
 
   // Reminder Checker
@@ -474,6 +516,7 @@ export default function Pomodoro() {
 
   useEffect(() => () => {
     if (celebrationTimerRef.current) clearTimeout(celebrationTimerRef.current);
+    stopAlarmSound();
   }, []);
 
   const updateHistory = useCallback((
@@ -612,6 +655,35 @@ export default function Pomodoro() {
   };
 
   const dismissSessionRecap = () => setSessionRecap(null);
+
+  const stopAlarm = () => {
+    stopAlarmSound();
+    setAlarmRinging(false);
+    setAlarmAlert(null);
+  };
+
+  const testAlarm = () => {
+    unlockAlarmAudio();
+    startAlarmSound({
+      volume: settings.alarmVolume,
+      vibrate: settings.alarmVibrate,
+      durationMs: 2400,
+    });
+    showNotification('Test alarm', 'Your timer alarm is working.');
+  };
+
+  const requestBrowserAlerts = async () => {
+    if (!notificationsAvailable()) {
+      setBrowserPermission('unsupported');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setBrowserPermission(permission);
+    } catch (error) {
+      console.warn('Could not request notification permission:', error);
+    }
+  };
 
   const handleSessionOutcome = (outcome: SessionOutcome) => {
     if (!sessionReview) return;
@@ -1376,9 +1448,30 @@ export default function Pomodoro() {
     }
 
     if (completed) {
+      const isFocus = mode === 'focus';
+      const linkedTitles = isFocus
+        ? tasks.filter(t => activeTaskIds.includes(t.id)).map(t => t.title)
+        : [];
+      const title = isFocus ? 'Focus complete' : 'Break complete';
+      const message = isFocus ? 'Break time!' : 'Back to focus!';
+
+      if (settings.alarmEnabled) {
+        setAlarmAlert({ id: Date.now(), title, message, taskTitles: linkedTitles });
+        setAlarmRinging(true);
+        startAlarmSound({
+          volume: settings.alarmVolume,
+          vibrate: settings.alarmVibrate,
+          onFinished: () => setAlarmRinging(false),
+        });
+      }
+
       const phone = loadPhoneNotifications();
       if (!phone.enabled) {
-        showNotification('Timer Finished!', mode === 'focus' ? 'Break time!' : 'Back to focus!');
+        const notificationBody =
+          isFocus && linkedTitles.length > 0
+            ? `Done: ${linkedTitles.join(' + ')}. Break time!`
+            : message;
+        showNotification(title, notificationBody);
       }
     }
   };
@@ -1521,6 +1614,7 @@ export default function Pomodoro() {
     force = false,
   ) => {
     if (isActive && !force) return;
+    unlockAlarmAudio();
     if (freshStart) sessionStartedAtRef.current = null;
 
     setSessionRecap(null);
@@ -2676,6 +2770,95 @@ export default function Pomodoro() {
                     Auto-start runs while this tab is visible. It skips the recap and check-in pause.
                   </p>
                 </div>
+
+                <div className="space-y-3 border-t border-[var(--border)] pt-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Alarm
+                  </p>
+                  <label className="flex items-start gap-3 rounded-2xl bg-[var(--surface-secondary)] p-3">
+                    <input
+                      type="checkbox"
+                      checked={settings.alarmEnabled}
+                      onChange={(e) => setSettings({ ...settings, alarmEnabled: e.target.checked })}
+                      className="mt-0.5"
+                    />
+                    <span className="text-xs text-[var(--foreground)]">
+                      Alarm when a timer ends
+                      <span className="mt-0.5 block opacity-50">
+                        Sound, vibration, and an in-app alert.
+                      </span>
+                    </span>
+                  </label>
+
+                  <div className="space-y-3 rounded-2xl bg-[var(--surface-secondary)] p-3">
+                    <label className="block text-xs font-bold text-[var(--foreground)]">
+                      Volume
+                      <span className="mt-2 flex items-center gap-3">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={Math.round(settings.alarmVolume * 100)}
+                          onChange={(e) => setSettings({ ...settings, alarmVolume: Number(e.target.value) / 100 })}
+                          disabled={!settings.alarmEnabled}
+                          aria-label="Alarm volume"
+                          className="w-full accent-[var(--accent)] disabled:opacity-40"
+                        />
+                        <span className="w-9 text-right font-black">{Math.round(settings.alarmVolume * 100)}%</span>
+                      </span>
+                    </label>
+
+                    <label className="flex items-start gap-3 text-xs text-[var(--foreground)]">
+                      <input
+                        type="checkbox"
+                        checked={settings.alarmVibrate}
+                        onChange={(e) => setSettings({ ...settings, alarmVibrate: e.target.checked })}
+                        disabled={!settings.alarmEnabled}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        Vibrate on supported devices
+                        <span className="mt-0.5 block opacity-50">Phones and some tablets.</span>
+                      </span>
+                    </label>
+
+                    <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
+                      <div className="text-xs font-bold text-[var(--foreground)]">
+                        Browser alerts
+                        <span className="mt-0.5 block text-[10px] font-normal opacity-50">
+                          {browserPermission === 'granted'
+                            ? 'System notifications are on for this device.'
+                            : browserPermission === 'denied'
+                              ? 'Blocked in browser settings.'
+                              : browserPermission === 'unsupported'
+                                ? 'Not available in this browser.'
+                                : 'Allow system notifications on this device.'}
+                        </span>
+                      </div>
+                      {browserPermission === 'default' && (
+                        <button
+                          type="button"
+                          onClick={requestBrowserAlerts}
+                          className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-[var(--accent)] transition hover:bg-[var(--surface-secondary)]"
+                        >
+                          Allow
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={testAlarm}
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-[var(--foreground)] transition hover:bg-[var(--surface-secondary)]"
+                    >
+                      Test alarm
+                    </button>
+                  </div>
+
+                  <p className="px-1 text-[10px] leading-relaxed text-[var(--foreground)] opacity-50">
+                    The alarm rings in this browser while the app is open. Browser notifications are skipped while phone reminders are on. Phone reminders still cover alerts when the app is closed.
+                  </p>
+                </div>
               </div>
 
               <button 
@@ -3058,6 +3241,64 @@ export default function Pomodoro() {
           </div>
         )}
       </AnimatePresence>
+
+      {alarmAlert && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-5 backdrop-blur-sm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="timer-alarm-title"
+            aria-describedby="timer-alarm-message"
+            data-timer-alarm
+          >
+            <motion.div
+              initial={reduceMotion ? false : { scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="w-full max-w-sm rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-6 text-center shadow-2xl"
+            >
+              <motion.div
+                animate={alarmRinging && !reduceMotion ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                transition={
+                  alarmRinging && !reduceMotion
+                    ? { repeat: Infinity, duration: 0.9 }
+                    : undefined
+                }
+                className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]"
+              >
+                <Bell className="h-7 w-7" aria-hidden="true" />
+              </motion.div>
+              <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-[var(--accent)]">
+                Alarm
+              </p>
+              <h2
+                id="timer-alarm-title"
+                className="mt-1 text-2xl font-black tracking-tight text-[var(--foreground)]"
+              >
+                {alarmAlert.title}
+              </h2>
+              <p
+                id="timer-alarm-message"
+                className="mt-2 text-sm font-bold text-[var(--foreground)] opacity-70"
+              >
+                {alarmAlert.message}
+              </p>
+              {alarmAlert.taskTitles.length > 0 && (
+                <p className="mt-2 text-xs font-bold text-[var(--foreground)] opacity-50">
+                  {alarmAlert.taskTitles.join(' + ')}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={stopAlarm}
+                className="mt-6 w-full rounded-2xl bg-[var(--accent)] px-5 py-4 text-base font-bold text-white shadow-lg transition hover:shadow-xl"
+              >
+                {alarmRinging ? 'Stop alarm' : 'Dismiss alarm'}
+              </button>
+            </motion.div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

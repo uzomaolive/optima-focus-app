@@ -35,6 +35,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - Morning Setup: choose up to three tasks, set an intention, and start the first focus
 - Session recap with focused minutes, linked tasks, and a short encouragement
 - Optional auto-start for breaks and focus, both off by default
+- Built-in timer alarm with sound, volume, vibration, browser alerts, and a stop screen
 - Weekly review with focus stats, wins, adjustments, and next week priorities
 - Completed tasks grouped at the bottom of the task list for the rest of the day
 - Task focus time: completed tasks record how many focused minutes they took
@@ -102,6 +103,14 @@ After a focus session, a small recap card shows the focus minutes, linked tasks,
 Settings has two optional switches: Auto-start breaks and Auto-start focus. Both are off by default. Auto-start breaks starts a short break when a focus session finishes. Auto-start focus starts focus when a break finishes. The next session keeps the same selected tasks and schedules its phone reminder.
 
 Auto-start runs only while the tab is visible and the settings dialog is closed. It does not run after a skip or when an already-ended session is restored after reopening the app. Starting the next timer immediately clears the recap and check-in cards, because a timer is already running. The switches are saved in `optima-settings` and included in backups.
+
+## Timer Alarm
+
+The alarm is on by default and lives under Settings, Alarm. When a focus or break timer finishes, the app plays a synthesized three-tone alarm, vibrates if the device supports it, and shows a full-screen Stop alarm card on top of any view. The sound repeats for up to 30 seconds. Stop alarm clears the sound, vibration, and card. After the sound finishes on its own, the button reads Dismiss alarm.
+
+The alarm uses the Web Audio API, so there are no audio files, streaming, or network requests. Audio is unlocked when you start a timer or first interact with the page. Settings control the alarm switch, volume, vibration, and Test alarm. Browser alerts request system notification permission from the Allow button and show Focus complete or Break complete while the app is open. Browser notifications are skipped while phone reminders are on to avoid duplicates; the built-in alarm and in-app check-in still run.
+
+The alarm rings on any device where the app is open in a browser. Browsers may pause scripts when the device is locked, asleep, or closed, so ntfy phone reminders remain the way to get an alert when the app is not open. Alarm settings live in `optima-settings` and are included in backups.
 
 ## Weekly Review
 
@@ -173,13 +182,13 @@ Everything is generated with the Web Audio API. There are no audio files, no str
 
 The bell next to the timer opens phone notifications. Press **Set up phone notifications** to generate a private topic, then install the free [ntfy](https://ntfy.sh/) app on your phone and subscribe to that topic. Press **Send test** to confirm the connection. The topic works like a password, so do not share it. Task names are left out of messages unless you turn on **Include linked task names**.
 
-Reminders are scheduled when a focus or break session starts, rescheduled when you resume, and cancelled when you pause, skip, reset, or change the timer. They are delivered by ntfy.sh even if the browser is closed. The app needs no backend, and the topic is generated locally. When phone reminders are on, the in-app browser notification is skipped to avoid duplicates; the chime and check-in still run.
+Reminders are scheduled when a focus or break session starts, rescheduled when you resume, and cancelled when you pause, skip, reset, or change the timer. They are delivered by ntfy.sh even if the browser is closed. The app needs no backend, and the topic is generated locally. When phone reminders are on, the in-app browser notification is skipped to avoid duplicates; the built-in timer alarm and check-in still run.
 
 A running session is saved under `optima-active-session`. If you reload or reopen the app while the session is still running, the timer resumes from the saved end time. If it has already ended, the session is recorded, the linked task is credited once, and a check-in asks what you did next. The same check-in appears when a focus session ends while you are away, but only when no task is selected and no timer is running. The check-in also survives a reload under `optima-pending-review`, so it is still there when you come back. Answers are stored on the session and shown in Insights.
 
 The countdown follows the clock, not a tick counter. If the computer sleeps or the tab is suspended, the next tick catches up. A session that ended during sleep is recorded at its scheduled end and opens the check-in, not at the moment the screen wakes.
 
-If phone reminders are off, the browser notification still appears when a session ends and the browser is open. The check-in choices are **Kept going**, **Next task**, **Took a break**, **Pulled away**, and **Done for now**. They describe what happened after the session, separate from interruption reasons.
+If phone reminders are off and browser alerts are allowed, the browser notification still appears when a session ends and the browser is open. The check-in choices are **Kept going**, **Next task**, **Took a break**, **Pulled away**, and **Done for now**. They describe what happened after the session, separate from interruption reasons.
 
 Phone reminder settings are saved under `optima-phone-notifications` and included in backups. The active session and pending check-in are temporary state and are not backed up.
 
