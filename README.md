@@ -51,7 +51,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - Task sync between Pomodoro and Calendar, with undated tasks shown on today
 - Daily Journal with Start my day and End my day sections
 - Start my day: rotating reflection question, mood check-in, intention, three priorities with Add a task, promise, and something to look forward to
-- End my day: evening reflection prompts, free note, mood, and tomorrow's task
+- End my day: evening reflection prompts, gratitude moments, free note, mood, and tomorrow's task
+- Mood history calendar for the last 7, 30, or 90 days, with morning and evening moods
+- Rotating affirmations with saved favourites
 - Daily thought and a stats snapshot for the selected day
 - Turn tomorrow's journal focus into a scheduled task
 - Time Capsule letters that unlock after 7, 30, or 90 days
@@ -172,6 +174,10 @@ Start my day includes a rotating reflection question with **Another question**, 
 
 End my day keeps the accomplished, improve, and tomorrow prompts, the free note, and the evening mood check. The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks** button. It creates a scheduled task for the next day and avoids duplicates.
 
+Mood history shows a calendar of the last 7, 30, or 90 days. Each day shows morning and evening moods, and selecting a day opens that Journal entry. The summary shows how many days were logged and the average mood for the range.
+
+An affirmation card rotates a reminder by date. **Another** moves to the next one, and **Save** stores favourites on the device so they can be picked again later. Favourites live under `optima-affirmations` and are included in backups. A **Gratitude moments** card in End my day has three optional fields for one to three things you are grateful for.
+
 Changes save as you type. A daily thought rotates by date, and each entry shows that day's focus minutes, sessions, and completed tasks. Past entries are listed on the left on desktop and in a scrolling row on mobile. Journal data is stored under `optima-journal` and included in exports.
 
 ## Time Capsule
@@ -200,7 +206,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, affirmation favourites, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 
