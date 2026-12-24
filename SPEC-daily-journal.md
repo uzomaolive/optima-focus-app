@@ -2,6 +2,8 @@
 
 ## Objective
 
+The Journal now has Start my day and End my day sections. The morning ritual and Morning Setup sync are detailed in `SPEC-journal-day-rituals.md`.
+
 Close the daily loop: focus, record, reflect, plan tomorrow. The journal turns the app from a timer into a daily ritual and gives the room a reason to be visited after the work is done.
 
 ## Scope
@@ -9,12 +11,14 @@ Close the daily loop: focus, record, reflect, plan tomorrow. The journal turns t
 In scope:
 
 - A new Journal tab.
-- One entry per day with three prompts:
+- One entry per day with Start my day and End my day sections. See `SPEC-journal-day-rituals.md`.
+- Start my day with a rotating reflection question, morning mood, intention, up to three priorities, Add a task, promise, and something to look forward to.
+- End my day with three evening prompts:
   - What did you accomplish?
   - What could have gone better?
   - What should you focus on tomorrow?
 - A free-form note field.
-- A five-step mood check.
+- Separate morning and evening five-step mood checks.
 - Autosave with a clear saved state.
 - A daily thought that rotates by date.
 - A stats snapshot for the selected day: focus minutes, sessions, tasks completed.
@@ -27,7 +31,6 @@ Out of scope:
 - AI summaries or generated prompts.
 - Reminders and push notifications.
 - Full-text search, tags, photos.
-- Creating tomorrow's tasks from the journal. That comes later.
 - Cross-device sync.
 
 ## Data
@@ -37,6 +40,13 @@ One new localStorage key: `optima-journal`.
 ```ts
 type JournalEntry = {
   date: string;        // YYYY-MM-DD, one per day
+  reflectionQuestion: string;
+  reflectionAnswer: string;
+  intention: string;
+  priorityTaskIds: string[];
+  morningMood: number | null;
+  promise: string;
+  lookingForward: string;
   accomplished: string;
   improve: string;
   tomorrow: string;

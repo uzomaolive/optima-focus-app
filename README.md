@@ -49,7 +49,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - Project goals with progress tracking
 - Calendar view for planning and reviewing sessions
 - Task sync between Pomodoro and Calendar, with undated tasks shown on today
-- Daily Journal with three reflection prompts, a free note, and mood
+- Daily Journal with Start my day and End my day sections
+- Start my day: rotating reflection question, mood check-in, intention, three priorities with Add a task, promise, and something to look forward to
+- End my day: evening reflection prompts, free note, mood, and tomorrow's task
 - Daily thought and a stats snapshot for the selected day
 - Turn tomorrow's journal focus into a scheduled task
 - Time Capsule letters that unlock after 7, 30, or 90 days
@@ -164,9 +166,13 @@ Pauses, early stops, and tab absences are stored under `optima-interruptions`. E
 
 ## Daily Journal
 
-The Journal tab captures one entry per day. Each entry has three prompts, a free note, and a mood check. Changes save as you type. A daily thought rotates by date, and each entry shows that day's focus minutes, sessions, and completed tasks. Past entries are listed on the left on desktop and in a scrolling row on mobile. Journal data is stored under `optima-journal` and included in exports.
+The Journal has two sections: **Start my day** and **End my day**. Start my day is the default before local noon; End my day is the default after noon, and you can switch at any time.
 
-The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks** button. It creates a scheduled task for the next day and avoids duplicates.
+Start my day includes a rotating reflection question with **Another question**, a morning mood check-in, an intention field, up to three priorities from today's incomplete tasks with an **Add a task** field, a promise to myself, and something to look forward to. Adding a task creates a real task for today and selects it while there is room. Today's intention and priorities share `optima-morning` with Morning Setup in Pomodoro: Journal edits update the Pomodoro plan, and a newer saved Morning Setup plan loads into today's Journal entry.
+
+End my day keeps the accomplished, improve, and tomorrow prompts, the free note, and the evening mood check. The "What should you focus on tomorrow?" prompt has an **Add to tomorrow's tasks** button. It creates a scheduled task for the next day and avoids duplicates.
+
+Changes save as you type. A daily thought rotates by date, and each entry shows that day's focus minutes, sessions, and completed tasks. Past entries are listed on the left on desktop and in a scrolling row on mobile. Journal data is stored under `optima-journal` and included in exports.
 
 ## Time Capsule
 
