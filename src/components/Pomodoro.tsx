@@ -396,6 +396,13 @@ export default function Pomodoro() {
     return subscribeTasksChanged(reloadTasks);
   }, []);
 
+  // Journal edits to today's intention or priorities update Morning Setup.
+  useEffect(() => {
+    const reloadPlan = () => setMorningPlan(loadMorningPlan());
+    window.addEventListener('optima:morning-changed', reloadPlan);
+    return () => window.removeEventListener('optima:morning-changed', reloadPlan);
+  }, []);
+
   // Roll unfinished scheduled tasks forward when the date changes.
   useEffect(() => {
     if (!hydrated) return;

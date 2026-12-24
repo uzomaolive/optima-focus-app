@@ -48,3 +48,9 @@ export const saveMorningPlan = (plan: MorningPlan) => {
     console.error('Failed to save the morning plan:', error);
   }
 };
+
+export const notifyMorningPlanChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('optima:morning-changed'));
+  }
+};

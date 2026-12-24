@@ -59,6 +59,7 @@ Rules:
 - Start focus saves the current draft, switches the timer to focus mode, sets the full focus duration, links the selected tasks, and starts the timer.
 - Starting from the summary uses the saved plan tasks.
 - If all saved tasks are completed or deleted, Start focus still starts an unlinked focus session.
+- Journal Start my day shares today's intention and priority tasks through `optima-morning` and notifies Pomodoro with `optima:morning-changed`.
 - The card is hidden while the timer is active, including breaks.
 - The plan persists across reloads for the same day.
 - A new day shows a fresh setup card.
