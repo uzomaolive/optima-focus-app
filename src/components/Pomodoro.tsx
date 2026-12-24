@@ -164,6 +164,7 @@ const BACKUP_KEYS = [
   'optima-morning',
   'optima-weekly-reviews',
   'optima-time-capsules',
+  'optima-affirmations',
 ] as const;
 
 const MODES: Record<Mode, { color: string; label: string; bg: string }> = {
@@ -905,6 +906,10 @@ export default function Pomodoro() {
           (typeof timeCapsules !== 'object' || timeCapsules === null)
         ) {
           throw new Error('The time capsule data in this backup is invalid.');
+        }
+        const affirmationFavourites = payload.data['optima-affirmations'];
+        if (affirmationFavourites !== undefined && !Array.isArray(affirmationFavourites)) {
+          throw new Error('The affirmation favourite data in this backup is invalid.');
         }
 
         if (!confirm("Replace this device's data with the backup? This cannot be undone.")) return;

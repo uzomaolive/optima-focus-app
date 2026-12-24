@@ -2,7 +2,7 @@
 
 ## Objective
 
-The Journal now has Start my day and End my day sections. The morning ritual and Morning Setup sync are detailed in `SPEC-journal-day-rituals.md`.
+The Journal now has Start my day and End my day sections. The morning ritual and Morning Setup sync are detailed in `SPEC-journal-day-rituals.md`. Mood history, affirmations, and gratitude are detailed in `SPEC-journal-mood-affirmations-gratitude.md`.
 
 Close the daily loop: focus, record, reflect, plan tomorrow. The journal turns the app from a timer into a daily ritual and gives the room a reason to be visited after the work is done.
 
@@ -25,6 +25,7 @@ In scope:
 - A list of past entries and a date picker.
 - A "Write today's entry" action in the World.
 - Journal data included in JSON export and import.
+- Mood history calendar, rotating affirmations with favourites, and gratitude moments in End my day.
 
 Out of scope:
 

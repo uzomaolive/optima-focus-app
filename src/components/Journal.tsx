@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronRight, Moon, NotebookPen, Plus, RefreshCw, Sunrise } from 'lucide-react';
+import { Check, ChevronRight, Heart, Moon, NotebookPen, Plus, RefreshCw, Sunrise } from 'lucide-react';
 import {
   dayKey,
   formatMinutes,
@@ -16,6 +16,11 @@ import type { TaskRecord } from '@/lib/focusData';
 import { loadInterruptions } from '@/lib/interruptions';
 import { loadMorningPlan, notifyMorningPlanChanged, saveMorningPlan } from '@/lib/morning';
 import type { MorningPlan } from '@/lib/morning';
+import {
+  AFFIRMATIONS,
+  loadFavouriteAffirmations,
+  saveFavouriteAffirmations,
+} from '@/lib/affirmations';
 import { TimeCapsuleCard, TimeCapsulePanel } from '@/components/TimeCapsule';
 import { loadTimeCapsules, saveTimeCapsules } from '@/lib/timeCapsule';
 import type { TimeCapsule } from '@/lib/timeCapsule';
@@ -29,6 +34,7 @@ type JournalEntry = {
   morningMood: number | null;
   promise: string;
   lookingForward: string;
+  gratitudes: string[];
   accomplished: string;
   improve: string;
   tomorrow: string;
@@ -44,6 +50,24 @@ const MOODS = [
   { value: 4, label: 'Good' },
   { value: 5, label: 'Great' },
 ] as const;
+
+const MOOD_EMOJI: Record<number, string> = {
+  1: '😞',
+  2: '😕',
+  3: '😐',
+  4: '🙂',
+  5: '😄',
+};
+
+const MOOD_CELL_CLASSES: Record<number, string> = {
+  1: 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10',
+  2: 'border-orange-200 bg-orange-50 dark:border-orange-500/30 dark:bg-orange-500/10',
+  3: 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10',
+  4: 'border-teal-200 bg-teal-50 dark:border-teal-500/30 dark:bg-teal-500/10',
+  5: 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10',
+};
+
+const MOOD_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 const DAILY_THOUGHTS = [
   'Small sessions, repeated, beat big intentions.',
@@ -96,6 +120,7 @@ const emptyEntry = (date: string): JournalEntry => ({
   morningMood: null,
   promise: '',
   lookingForward: '',
+  gratitudes: ['', '', ''],
   accomplished: '',
   improve: '',
   tomorrow: '',
@@ -118,6 +143,11 @@ const normalizeEntry = (entry: Partial<JournalEntry>, date: string): JournalEntr
       : null,
   promise: typeof entry.promise === 'string' ? entry.promise : '',
   lookingForward: typeof entry.lookingForward === 'string' ? entry.lookingForward : '',
+  gratitudes: Array.isArray(entry.gratitudes)
+    ? [0, 1, 2].map(index =>
+      typeof entry.gratitudes?.[index] === 'string' ? entry.gratitudes[index] : '',
+    )
+    : ['', '', ''],
   accomplished: typeof entry.accomplished === 'string' ? entry.accomplished : '',
   improve: typeof entry.improve === 'string' ? entry.improve : '',
   tomorrow: typeof entry.tomorrow === 'string' ? entry.tomorrow : '',
@@ -214,6 +244,10 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
   );
   const [reflectionOverrides, setReflectionOverrides] = useState<Record<string, string>>({});
   const [newPriorityTitle, setNewPriorityTitle] = useState('');
+  const [affirmationOverrides, setAffirmationOverrides] = useState<Record<string, string>>({});
+  const [favouriteAffirmations, setFavouriteAffirmations] = useState<string[]>(() =>
+    loadFavouriteAffirmations(),
+  );
 
   useEffect(() => {
     const reloadTasks = () => setTasks(loadTasks());
@@ -234,6 +268,11 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
     entry.reflectionQuestion ||
     reflectionOverrides[selectedDate] ||
     reflectionQuestionFor(selectedDate);
+  const dailyAffirmation = AFFIRMATIONS[dayOfYear(selectedDate) % AFFIRMATIONS.length];
+  const currentAffirmation =
+    AFFIRMATIONS.find(affirmation => affirmation.id === affirmationOverrides[selectedDate]) ??
+    dailyAffirmation;
+  const isAffirmationFavourite = favouriteAffirmations.includes(currentAffirmation.id);
   const availableTodayTasks = tasks.filter(task =>
     !task.completed && (!task.scheduledDate || task.scheduledDate === today),
   );
@@ -310,6 +349,7 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
       !nextEntry.intention.trim() &&
       !nextEntry.promise.trim() &&
       !nextEntry.lookingForward.trim() &&
+      !nextEntry.gratitudes.some((item) => item.trim()) &&
       !nextEntry.accomplished.trim() &&
       !nextEntry.improve.trim() &&
       !nextEntry.tomorrow.trim() &&
@@ -414,6 +454,34 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
     setNewPriorityTitle('');
   };
 
+  const cycleAffirmation = () => {
+    const index = AFFIRMATIONS.findIndex(
+      (affirmation) => affirmation.id === currentAffirmation.id,
+    );
+    const next = AFFIRMATIONS[(index + 1) % AFFIRMATIONS.length];
+    setAffirmationOverrides((prev) => ({ ...prev, [selectedDate]: next.id }));
+  };
+
+  const selectAffirmation = (id: string) => {
+    setAffirmationOverrides((prev) => ({ ...prev, [selectedDate]: id }));
+  };
+
+  const toggleFavouriteAffirmation = () => {
+    setFavouriteAffirmations((prev) => {
+      const next = prev.includes(currentAffirmation.id)
+        ? prev.filter((id) => id !== currentAffirmation.id)
+        : [...prev, currentAffirmation.id];
+      saveFavouriteAffirmations(next);
+      return next;
+    });
+  };
+
+  const updateGratitude = (index: number, value: string) => {
+    const next = [0, 1, 2].map((slot) => entry.gratitudes[slot] ?? '');
+    next[index] = value;
+    updateEntry({ gratitudes: next });
+  };
+
   const persistCapsules = (next: TimeCapsule[]) => {
     setCapsules(next);
     saveTimeCapsules(next);
@@ -492,7 +560,7 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <aside className="order-2 lg:order-1">
+          <aside className="order-2 min-w-0 lg:order-1">
             <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4">
               <div className="flex items-center gap-2 px-1">
                 <NotebookPen className="h-4 w-4 text-[var(--accent)]" />
@@ -530,7 +598,7 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
             </div>
           </aside>
 
-          <section className="order-1 space-y-6 lg:order-2">
+          <section className="order-1 min-w-0 space-y-6 lg:order-2">
             <div
               role="tablist"
               aria-label="Journal section"
@@ -815,6 +883,42 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
                 value={entry.improve}
                 onChange={(value) => updateEntry({ improve: value })}
               />
+
+              <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                  Gratitude moments
+                </p>
+                <p className="mt-1 text-sm font-bold text-[var(--foreground)]">
+                  What are one to three things you&apos;re grateful for today?
+                </p>
+                <div className="mt-3 space-y-2">
+                  {[0, 1, 2].map((index) => (
+                    <label
+                      key={index}
+                      className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2 transition focus-within:border-[var(--accent)]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]"
+                      >
+                        {index + 1}
+                      </span>
+                      <input
+                        type="text"
+                        aria-label={`Gratitude ${index + 1}`}
+                        value={entry.gratitudes[index] ?? ''}
+                        onChange={(event) => updateGratitude(index, event.target.value)}
+                        placeholder={index === 0 ? "I'm grateful for..." : 'One more thing...'}
+                        className="min-w-0 flex-1 bg-transparent py-1 text-sm font-medium text-[var(--foreground)] outline-none placeholder:text-[var(--foreground)] placeholder:opacity-30"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] text-[var(--foreground)] opacity-40">
+                  One is enough. Three is plenty.
+                </p>
+              </div>
+
               <Prompt
                 id="journal-tomorrow"
                 label="What should you focus on tomorrow?"
@@ -886,6 +990,97 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
               </div>
             </div>
 
+            <div
+              data-affirmation-card
+              className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--accent)]">
+                    Affirmation
+                  </p>
+                  <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    A gentle reminder for today
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={cycleAffirmation}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-70 transition hover:opacity-100"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Another
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleFavouriteAffirmation}
+                    aria-pressed={isAffirmationFavourite}
+                    aria-label={
+                      isAffirmationFavourite
+                        ? 'Remove affirmation from favourites'
+                        : 'Save affirmation to favourites'
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition ${
+                      isAffirmationFavourite
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <Heart
+                      className={`h-3.5 w-3.5 ${isAffirmationFavourite ? 'fill-current' : ''}`}
+                      aria-hidden="true"
+                    />
+                    {isAffirmationFavourite ? 'Saved' : 'Save'}
+                  </button>
+                </div>
+              </div>
+              <p
+                data-affirmation-text
+                className="mt-4 max-w-2xl text-lg font-bold leading-snug text-[var(--foreground)]"
+              >
+                {currentAffirmation.text}
+              </p>
+
+              {favouriteAffirmations.length > 0 && (
+                <div className="mt-4 border-t border-[var(--border)] pt-3">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                    Saved favourites
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {favouriteAffirmations.map((id) => {
+                      const affirmation = AFFIRMATIONS.find((item) => item.id === id);
+                      if (!affirmation) return null;
+                      const active = currentAffirmation.id === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => selectAffirmation(id)}
+                          aria-pressed={active}
+                          title={affirmation.text}
+                          className={`max-w-full truncate rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-bold transition ${
+                            active
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                              : 'border-[var(--border)] bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
+                          }`}
+                        >
+                          {affirmation.text}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <MoodHistory
+              entries={entries}
+              today={today}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+            />
+
             <div className="rounded-[2rem] border border-[var(--accent)]/20 bg-[var(--accent-soft)] p-6">
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--accent)]">
                 Daily thought
@@ -918,6 +1113,213 @@ export default function Journal({ initialDate }: { initialDate?: string | null }
         />
       )}
     </main>
+  );
+}
+
+type MoodHistoryCell = {
+  key: string;
+  day: number;
+  morningMood: number | null;
+  eveningMood: number | null;
+  primaryMood: number | null;
+  label: string;
+} | null;
+
+function MoodHistory({
+  entries,
+  today,
+  selectedDate,
+  onSelectDate,
+}: {
+  entries: JournalEntry[];
+  today: string;
+  selectedDate: string;
+  onSelectDate: (date: string) => void;
+}) {
+  const [range, setRange] = useState<7 | 30 | 90>(30);
+  const byDate = new Map(entries.map((entry) => [entry.date, entry]));
+  const end = new Date(`${today}T00:00:00Z`);
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - (range - 1));
+  const leading = start.getUTCDay();
+  const cells: MoodHistoryCell[] = Array.from({ length: leading }, () => null);
+
+  for (let offset = 0; offset < range; offset += 1) {
+    const date = new Date(start);
+    date.setUTCDate(start.getUTCDate() + offset);
+    const key = date.toISOString().slice(0, 10);
+    const entry = byDate.get(key);
+    const morningMood = entry?.morningMood ?? null;
+    const eveningMood = entry?.mood ?? null;
+    const primaryMood = eveningMood ?? morningMood;
+    const parts: string[] = [];
+    if (morningMood) parts.push(`morning ${moodLabel(morningMood)}`);
+    if (eveningMood) parts.push(`evening ${moodLabel(eveningMood)}`);
+    const dateLabel = formatDate(key, { weekday: 'short', month: 'short', day: 'numeric' });
+    cells.push({
+      key,
+      day: date.getUTCDate(),
+      morningMood,
+      eveningMood,
+      primaryMood,
+      label: `${dateLabel}: ${parts.length > 0 ? parts.join(', ') : 'no mood logged'}`,
+    });
+  }
+
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const loggedDays = cells.filter(
+    (cell): cell is NonNullable<MoodHistoryCell> =>
+      cell !== null && cell.primaryMood !== null,
+  );
+  const averageMood =
+    loggedDays.length > 0
+      ? loggedDays.reduce((sum, cell) => sum + (cell.primaryMood ?? 0), 0) / loggedDays.length
+      : 0;
+  const averageLabel = loggedDays.length > 0 ? moodLabel(Math.round(averageMood)) : 'No moods yet';
+
+  return (
+    <div
+      data-mood-history
+      className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--accent)]">
+            Mood history
+          </p>
+          <h2 className="mt-1 text-lg font-black tracking-tight text-[var(--foreground)]">
+            How you&apos;ve been feeling
+          </h2>
+        </div>
+        <div
+          className="flex gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] p-1"
+          role="group"
+          aria-label="Mood history range"
+        >
+          {([7, 30, 90] as const).map((days) => (
+            <button
+              key={days}
+              type="button"
+              aria-pressed={range === days}
+              onClick={() => setRange(days)}
+              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-black uppercase tracking-widest transition ${
+                range === days
+                  ? 'bg-[var(--accent)] text-white shadow-sm'
+                  : 'text-[var(--foreground)] opacity-60 hover:opacity-100'
+              }`}
+            >
+              {days} days
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <div className="grid grid-cols-7 gap-1.5 px-0.5" aria-hidden="true">
+            {MOOD_WEEKDAYS.map((weekday, index) => (
+              <span
+                key={`${weekday}-${index}`}
+                className="text-center text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-40"
+              >
+                {weekday}
+              </span>
+            ))}
+          </div>
+          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+            {cells.map((cell, index) => {
+              if (!cell) return <div key={`blank-${index}`} aria-hidden="true" />;
+              const selected = selectedDate === cell.key;
+              const isToday = cell.key === today;
+              const moodClass = cell.primaryMood
+                ? MOOD_CELL_CLASSES[cell.primaryMood]
+                : 'border-[var(--border)] bg-[var(--surface-secondary)]';
+              const markers = [cell.morningMood, cell.eveningMood].filter(
+                (mood): mood is number => mood !== null,
+              );
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  data-mood-date={cell.key}
+                  onClick={() => onSelectDate(cell.key)}
+                  aria-label={cell.label}
+                  aria-pressed={selected}
+                  aria-current={isToday ? 'date' : undefined}
+                  title={cell.label}
+                  className={`flex h-11 flex-col items-center justify-center rounded-xl border text-center transition hover:border-[var(--accent)] ${moodClass} ${
+                    isToday ? 'border-[var(--foreground)]' : ''
+                  } ${
+                    selected
+                      ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--surface)]'
+                      : ''
+                  }`}
+                >
+                  <span className="text-[9px] font-bold leading-none text-[var(--foreground)] opacity-60">
+                    {cell.day}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 flex items-center justify-center gap-0.5 text-xs leading-none"
+                  >
+                    {markers.length > 0 ? (
+                      markers.map((mood, markerIndex) => (
+                        <span key={markerIndex}>{MOOD_EMOJI[mood]}</span>
+                      ))
+                    ) : (
+                      <span className="opacity-0">·</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col justify-between gap-4">
+          <div aria-live="polite" className="space-y-3">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-3">
+              <p className="text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                Logged
+              </p>
+              <p className="mt-1 text-sm font-black text-[var(--foreground)]">
+                {loggedDays.length} of {range} days
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-3">
+              <p className="text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                Average mood
+              </p>
+              <p className="mt-1 text-sm font-black text-[var(--foreground)]">{averageLabel}</p>
+            </div>
+            {loggedDays.length === 0 && (
+              <p className="text-xs text-[var(--foreground)] opacity-50">
+                No moods logged in this range yet. Check in on Start my day or End my day.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-50">
+              Legend
+            </p>
+            <div className="mt-2 grid grid-cols-1 gap-1.5 text-[11px] text-[var(--foreground)] opacity-70 sm:grid-cols-2 md:grid-cols-1">
+              {MOODS.map((mood) => (
+                <span key={mood.value} className="flex items-center gap-2">
+                  <span aria-hidden="true">{MOOD_EMOJI[mood.value]}</span>
+                  {mood.label}
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] text-[var(--foreground)] opacity-40">
+              Morning and evening moods both appear when logged. Select a day to open its journal
+              entry.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
