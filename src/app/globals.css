@@ -205,6 +205,22 @@ body {
   --room-lamp-glow: #fecdd3;
 }
 
+.planner-shell {
+  --planner-accent: #7c3aed;
+  --planner-accent-strong: #6d28d9;
+  --planner-accent-soft: rgba(124, 58, 237, 0.1);
+  --planner-accent-border: rgba(124, 58, 237, 0.22);
+  --planner-surface: #ffffff;
+}
+
+.dark .planner-shell {
+  --planner-accent: #a78bfa;
+  --planner-accent-strong: #c4b5fd;
+  --planner-accent-soft: rgba(167, 139, 250, 0.14);
+  --planner-accent-border: rgba(167, 139, 250, 0.26);
+  --planner-surface: #0f172a;
+}
+
 .task-item {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
