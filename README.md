@@ -15,6 +15,8 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Features
 
+- 2027 Digital Planner with a live dashboard, annual goals, categories, milestones, notes, and goal alignment
+- Goal alignment: link tasks to annual goals and see open and completed linked task counts
 - Your Little World: a room with a plant that grows from your focus minutes
 - Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
 - Journey with chapters, goals, and eight destination postcards
@@ -61,6 +63,18 @@ Open [http://localhost:3000](http://localhost:3000).
 - Session log in Insights with time, duration, and linked tasks
 - JSON export and import for backing up or moving your data
 - Dark mode
+
+## 2027 Digital Planner
+
+The Planner tab is the first working stage of the 2027 Digital Planner. It has three sections:
+
+- **Dashboard:** welcome and current date; annual goal summary; overall progress ring; status and category progress bars; active goals; upcoming deadlines and milestones; today's priorities from existing tasks; upcoming tasks; recent journal reflections; goal alignment summary; and quick actions to add a goal, add a task, or open Journal, Calendar, and Pomodoro.
+- **Annual Goals:** create, edit, and delete unlimited 2027 goals with a title, description, category, measurable target, deadline, priority, status, manual progress, milestones, notes and updates, and linked tasks. Search, filter by category or status, and sort by deadline, priority, progress, or title.
+- **Categories:** twelve default categories with custom add, edit, and delete. Each category has its own goal view with milestones, deadlines, and progress. Deleting a category moves its goals to another category.
+
+Goals store year, level, parent goal, and period fields now so monthly, weekly, and daily goals can cascade into annual goals in later stages. Task alignment is active in Stage 1: adding a task from the planner can link it to a goal, goal details can link or unlink existing tasks, and goal cards show linked task completion.
+
+Planner data is stored under `optima-planner` and included in backups. The app remains local-first: no Supabase project, database, or authentication exists, so accounts and cross-device sync are not active yet. A free backend choice and credentials are needed before sync can be added.
 
 ## Your Little World
 
@@ -206,7 +220,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, affirmation favourites, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, affirmation favourites, planner data, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

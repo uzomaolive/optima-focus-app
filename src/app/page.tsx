@@ -5,16 +5,18 @@ import Pomodoro from '@/components/Pomodoro';
 import Calendar from '@/components/Calendar';
 import World from '@/components/World';
 import Journal from '@/components/Journal';
+import Planner from '@/components/Planner';
 import SoundStudio from '@/components/SoundStudio';
-import { Clock, Calendar as CalendarIcon, Moon, Sun, Sprout, NotebookPen } from 'lucide-react';
+import { Clock, Calendar as CalendarIcon, Moon, Sun, Sprout, NotebookPen, Target } from 'lucide-react';
 
-type View = 'world' | 'pomodoro' | 'calendar' | 'journal';
+type View = 'world' | 'pomodoro' | 'calendar' | 'journal' | 'planner';
 
 const NAV_ITEMS = [
   { id: 'world', label: 'World', Icon: Sprout },
   { id: 'pomodoro', label: 'Pomodoro', Icon: Clock },
   { id: 'calendar', label: 'Calendar', Icon: CalendarIcon },
   { id: 'journal', label: 'Journal', Icon: NotebookPen },
+  { id: 'planner', label: 'Planner', Icon: Target },
 ] as const;
 
 export default function Home() {
@@ -88,6 +90,8 @@ export default function Home() {
       key={id}
       onClick={() => openView(id)}
       className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-medium transition sm:px-6 sm:text-base ${
+        id === 'planner' ? 'col-span-2 sm:col-span-1' : ''
+      } ${
         activeView === id
           ? 'bg-[var(--accent)] text-white shadow-lg'
           : 'bg-[var(--surface-secondary)] text-[var(--foreground)] hover:bg-[var(--border)]'
@@ -129,6 +133,13 @@ export default function Home() {
       )}
       {activeView === 'calendar' && <Calendar initialDate={calendarDate} />}
       {activeView === 'journal' && <Journal initialDate={journalDate} />}
+      {activeView === 'planner' && (
+        <Planner
+          onOpenJournal={() => openView('journal')}
+          onOpenCalendar={() => openView('calendar')}
+          onOpenPomodoro={() => openView('pomodoro')}
+        />
+      )}
     </main>
   );
 }
