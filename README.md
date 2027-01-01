@@ -17,10 +17,15 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - 2027 Digital Planner with a live dashboard, annual goals, categories, milestones, notes, and goal alignment
 - Goal alignment: link tasks to annual goals and see open and completed linked task counts
-- Your Little World: a room with a plant that grows from your focus minutes
-- Room decor and seasons: unlock walls, rugs, lamps, and shelf objects with focus progress
-- Journey with chapters, goals, and eight destination postcards
+- Optima World with five areas: My Room, My Garden, My World, Achievement Cabinet, and My Library
+- Focus Room in My Room: a layered cosy workspace with six themes, a customisable character, a desk showing today's tasks, interactive bookshelf, plant, window, lamp, and pet, plus a coin shop and inventory with 55 decorations and pets
+- Room themes: Cosy bedroom study, Minimalist workspace, Nature-inspired room, Modern creative studio, Library-inspired study, and Night-time workspace
+- Character creator: skin tone, hairstyle, hair colour, outfits, accessories, shoes, expressions, and idle poses with session-aware room poses
+- Points and rewards: focus sessions, tasks, journal entries, goals, and active days earn coins for decorations; streaks, weekly goals, completed goals, and monthly milestones unlock rare items and themes
+- My Garden: a year-in-growth view with twelve monthly plots and eight collectible plants unlocked from real progress
+- My World: chapters, goals, seasonal scenery, and eight destination postcards
 - Achievement Cabinet with 25 badges for focus, consistency, reflection, tasks, destinations, and room unlocks
+- My Library: letters to future you, journal memories, favourite quotes, and completed goal milestones
 - Virtual Focus Companion: Momo focuses with you, names the linked task, and celebrates finished sessions
 - Focus level, XP, today's stats, and a seven-day activity strip
 - Productivity dashboard with a seven-day chart, best focus time, average session, and project split
@@ -81,33 +86,59 @@ Planner data, including goals and saved reviews, is stored under `optima-planner
 
 ## Your Little World
 
-The World tab turns your focus history into a room. The plant grows through six stages based on lifetime focus minutes: Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree. Active days in the last week add flowers, and every 100 focus minutes adds a level. The room reads the same history as Insights, so there is no second copy of your data.
+The World tab is a five-area hub for your little world: My Room, My Garden, My World, Achievement Cabinet, and My Library. The header shows lifetime focus, level and XP, current stage, and season. Other areas read the same history as Insights, so nothing is stored twice.
 
-Below the room is the dashboard: a seven-day chart, best focus time, average session length, project split, and a year-long focus heatmap.
+### My Room
 
-Hover or focus a heatmap square to see the exact date, focused time, and completed sessions. Click a square to open that day's breakdown with completed tasks and sessions, then jump to the same date in Calendar or Journal. The heatmap scrolls sideways on small screens.
+My Room is the Focus Room, a layered SVG workspace designed to feel like a personal sanctuary. It has a bookshelf full of books, a large window with curtains and selectable views, a desk with a laptop showing today's tasks, books, stationery, a mug with steam, a glowing lamp, a comfortable chair, wall art, rugs, seasonal decorations, potted plants, a pet on the rug, and your character sitting at the desk.
+
+**Six room themes** change the walls, floor, window mood, light, and built-in details:
+
+- **Cosy bedroom study:** warm cream, clay, honey wood, and amber lamplight.
+- **Minimalist workspace:** off-white walls, pale wood, clean space, and quiet light.
+- **Nature-inspired room:** sage walls, garden views, and extra leafy details.
+- **Modern creative studio:** terracotta and cream with a gallery feel. Unlocks at a monthly milestone.
+- **Library-inspired study:** deep green walls, dark wood, and bookshelf details. Unlocks after two completed goals.
+- **Night-time workspace:** navy walls, starry moonlight, and a warm desk globe lamp. Unlocks at level 6.
+
+Nature unlocks at level 3, while Cosy and Minimalist are open from the start.
+
+**Your character** represents you in the room. Customise skin tone, hairstyle, hair colour, outfit, accessories, shoes, expression, and idle pose. The character sits at the desk during focus sessions, relaxes or reads during breaks, and celebrates finished sessions. Click the character in the room for quick pose changes and a shortcut to the Avatar tab.
+
+**The room reacts to your progress.** The main plant grows through Seedling, Sprout, Sapling, Blooming, Flourishing, and Tree stages from lifetime focus minutes. Every 100 focus minutes adds a level and XP. The laptop screen and desk card show today's incomplete tasks. Focus sessions, completed tasks, journal entries, completed goals, and active days earn coins. Coins are spent in the Room Shop on wallpaper, rugs, desks, lighting, shelf objects, plants, wall art, curtains, pets, and seasonal decorations. Streaks, weekly goals, completed goals, and monthly milestones unlock rare reward items. Progress never decreases and nothing is lost for a missed day.
+
+**Shop, inventory, and preview.** The floating dock has Customise, Shop, Inventory, Cabinet, and Focus actions. The customisation panel includes Themes, Shop, Inventory, and Avatar tabs. Tap any item to preview it live in the room behind the panel, then equip owned items or buy new ones with coins. Everything saves under `optima-world`, survives reloads, and is included in backups. Existing `optima-decor` choices migrate automatically on first load.
+
+**Interactive details.** Click the bookshelf for recent library memories, click the window to change the view, day or night light, season, and weather, click the plant for growth progress, click the lamp to toggle the glow, click the pet to switch between owned pets, and click the laptop for today's tasks. Everything works by keyboard and touch.
 
 Momo lives in the room and in the timer. When no session is running, Momo waits. During focus, Momo focuses with you and names the linked task when there is one. During breaks, Momo is on a break with you. When a focus session finishes, Momo celebrates with arms up and sparkles for five seconds. The timer publishes an ephemeral `optima-timer-state` key so the room stays in sync. It is not part of backups.
 
+Below the room, the same today, tasks, week, and lifetime stats appear with the Weekly Review card.
+
 Starting or resuming a session moves the linked tasks to the top of the task list. If two or more are linked, they sit together under a **Focus stack** label with a count. The order is saved with the task list, and dragging still works.
 
-## Room Decor and Seasons
+### My Garden
 
-The Decorate button in the room opens a panel with four slots: wall, rug, lamp, and shelf. Each slot has one free item and three unlockable ones. Walls and rugs unlock with focus levels, lamps with active days, and shelf objects with journal entries. Nothing is for sale and there are no random drops.
+My Garden is the year-in-growth view. Twelve monthly plots show how each month of the current year has grown from focus minutes, active days, completed tasks, and journal entries. Each plot moves through Quiet soil, First sprout, Leafy growth, In bloom, Flourishing, and Garden tree stages. Future months wait their turn, and resting months keep their soil without losing anything.
 
-The window follows the real season by default: spring petals, summer birds, autumn leaves, or winter snow. You can also choose a season yourself. Choices are saved under `optima-decor`, included in backups, and the room falls back to the free item if a saved item is no longer unlocked. Lamp unlocks count lifetime active days, so they do not expire.
+Select a month to see its stage, growth points, focus minutes, active days, tasks, journal entries, and progress to the next stage. The plant collection shows eight plants unlocked from real progress: Fern, Daisy, Lavender, Sunflower, Ivy, Maple, Cherry Blossom, and Oak. One focused session grows the first sprout, and the garden only adds up.
 
-## Journey and Destinations
+The focus Dashboard lives below the garden: seven-day chart, best focus time, average session length, project split, year-long heatmap, and interruptions. Hover or focus a heatmap square to see the exact date, focused time, and completed sessions. Click a square to open that day's breakdown with completed tasks and sessions, then jump to the same date in Calendar or Journal. The heatmap scrolls sideways on small screens.
 
-The World shows a Journey card with the current chapter, the next stop, and three goals in progress. The full Journey panel has three tabs:
+Interruptions show today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it. The quick check-in only appears when no task is selected and no focus or break timer is running. The interruption is still recorded when the check-in stays hidden.
 
-- **Goals:** room goals for plant stages, decor, journal entries, and active days, plus long-term Legacy goals.
-- **Destinations:** eight postcards unlocked by lifetime focus hours: Paris at 25h, Tokyo at 50h, Iceland at 75h, Switzerland at 100h, Kyoto at 150h, Lisbon at 200h, New York at 300h, and Alexandria at 500h.
-- **Chapters:** six chapters from The Room through Legacy.
+### My World
 
-Goal progress is derived from existing stats, so nothing is stored twice and nothing resets. When the current room goals are done, the next destinations and Legacy goals are already waiting. The last chapter is open ended.
+My World shows the current chapter with a seasonal scenery banner, the six-chapter timeline from The Room through Legacy, and eight destination postcards unlocked by lifetime focus hours: Paris at 25h, Tokyo at 50h, Iceland at 75h, Switzerland at 100h, Kyoto at 150h, Lisbon at 200h, New York at 300h, and Alexandria at 500h. Next milestones show the upcoming journey goals with progress. Goal progress is derived from existing stats, so nothing is stored twice and nothing resets.
 
-The dashboard also shows interruptions: today's count, the top cause in the last week, average focus before the first interruption, and the longest stretch. Interruptions are recorded when you pause, stop early, or leave the browser tab for 15 seconds or more during a focus session. A small check-in lets you name the cause, or skip it. The quick check-in only appears when no task is selected and no focus or break timer is running. The interruption is still recorded when the check-in stays hidden.
+### My Library
+
+My Library gathers letters, memories, quotes, and milestones:
+
+- **Time capsules:** write letters to future you, seal them for 7, 30, or 90 days, open ready letters, and read opened letters. Letters use the same `optima-time-capsules` storage as the Journal Time Capsule.
+- **Journal memories:** recent entries with date, mood, excerpt, and a link to open that date in the Journal.
+- **Favourite quotes:** today's affirmation with save and remove controls plus saved favourite quotes, using `optima-affirmations`.
+- **Personal milestones:** completed Planner goals with level, period, category, and milestone counts, plus counts for badges, postcards, journal memories, and saved planner reviews.
 
 ## Morning Setup
 
@@ -135,17 +166,17 @@ The alarm rings on any device where the app is open in a browser. Browsers may p
 
 ## Weekly Review
 
-The World shows a Weekly Review card for the current Monday to Sunday. It shows focus time, sessions, completed tasks, active days, interruptions, top project, best day, and the difference from last week.
+The World shows a Weekly Review card in My Room for the current Monday to Sunday. It shows focus time, sessions, completed tasks, active days, interruptions, top project, best day, and the difference from last week.
 
 Open the card to save what went well, what should carry forward, one change for next week, and the next week's top priorities. The current week can be edited. Reviews are stored under `optima-weekly-reviews` and included in backups.
 
 ## Achievement Cabinet
 
-The World has an Achievement Cabinet under the room. The card shows how many of the 25 badges you have earned, the next badge, and a shelf preview. Open the cabinet for the full collection, category filters, progress on locked badges, and new tags.
+The Achievement Cabinet is a dedicated area in the World. It shows how many of the 25 badges you have earned, the next badge, category filters, progress on locked badges, and new tags.
 
-Badges are derived from data you already have. Nothing is stored twice and nothing resets. The collection covers focus sessions and hours, active days and streaks, journal entries, completed tasks, destinations, decor unlocks, and long sessions. Free decor counts toward the room badges, so a new room starts at 4 of 16 items.
+Badges are derived from data you already have. Nothing is stored twice and nothing resets. The collection covers focus sessions and hours, active days and streaks, journal entries, completed tasks, destinations, decor unlocks, and long sessions. Room badges track the classic decor set, so a new room starts at 5 of 20 items.
 
-New badges are marked seen when you close the cabinet. The seen ids are saved under `optima-achievements` and included in backups. The badges themselves do not depend on this key.
+New badges are marked seen when you leave the cabinet area. The seen ids are saved under `optima-achievements` and included in backups. The badges themselves do not depend on this key.
 
 ## Task Focus Time
 
@@ -199,7 +230,7 @@ Changes save as you type. A daily thought rotates by date, and each entry shows 
 
 ## Time Capsule
 
-The Journal has a Time Capsule for letters to your future self. Write a title and message, then seal it for 7, 30, or 90 days. Sealed letters show their unlock date and keep the message out of the page until it can be opened. Opened letters stay readable, and you can delete a letter at any time. Time Capsule data is stored under `optima-time-capsules` and included in exports.
+The Journal has a Time Capsule for letters to your future self, and My Library in the World reads and writes the same letters. Write a title and message, then seal it for 7, 30, or 90 days. Sealed letters show their unlock date and keep the message out of the page until it can be opened. Opened letters stay readable, and you can delete a letter at any time. Time Capsule data is stored under `optima-time-capsules` and included in exports.
 
 ## Sound Studio
 
@@ -223,7 +254,7 @@ Phone reminder settings are saved under `optima-phone-notifications` and include
 
 ## Data
 
-All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, affirmation favourites, planner data, interruptions, sound mix, room decor, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
+All data lives in the browser's `localStorage`. Each browser and device keeps its own copy of your tasks, settings, history, journal, affirmation favourites, planner data, interruptions, sound mix, Focus Room state (theme, character, equipped items, purchases, and coin spending under `optima-world`), legacy `optima-decor` data, phone reminder settings, achievement seen ids, morning plan, weekly reviews, and time capsules. The Garden, World map, Achievement Cabinet, and Library milestones derive their progress from this existing data rather than storing new keys; Room coins are derived from real activity minus coins spent. Clearing site data removes it. Use Export in Insights to save a backup and Import to restore it on another device.
 
 ## Deployment
 

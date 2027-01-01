@@ -172,6 +172,138 @@ export function AchievementCard({
   );
 }
 
+export function AchievementCabinetContent({
+  achievements,
+  newIds,
+}: {
+  achievements: AchievementProgress[];
+  newIds: string[];
+}) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const next = nextAchievement(achievements);
+  const newSet = new Set(newIds);
+  const visible =
+    filter === 'all'
+      ? achievements
+      : achievements.filter((achievement) => achievement.category === filter);
+
+  return (
+    <div className="space-y-5">
+      {next ? (
+        <div
+          data-next-achievement={next.id}
+          className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4"
+        >
+          <div className="flex items-start gap-3">
+            <BadgeMedallion achievement={next} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
+                Next badge
+              </p>
+              <p className="mt-0.5 text-sm font-bold text-[var(--foreground)]">{next.title}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[var(--foreground)] opacity-60">
+                {next.description}
+              </p>
+              <div className="mt-3 flex flex-col gap-1 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50 sm:flex-row sm:items-center sm:justify-between">
+                <span>{formatAchievementProgress(next)}</span>
+                <span>{formatAchievementRemaining(next)} to go</span>
+              </div>
+              <ProgressBar achievement={next} className="mt-1.5" />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-sm font-bold text-[var(--foreground)]">
+          Every badge is earned. The cabinet is full.
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          aria-pressed={filter === 'all'}
+          className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
+            filter === 'all'
+              ? 'bg-[var(--accent)] text-white'
+              : 'bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
+          }`}
+        >
+          All
+        </button>
+        {ACHIEVEMENT_CATEGORIES.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            onClick={() => setFilter(category.id)}
+            aria-pressed={filter === category.id}
+            className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
+              filter === category.id
+                ? 'bg-[var(--accent)] text-white'
+                : 'bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
+            }`}
+          >
+            {category.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {visible.map((achievement) => (
+          <AchievementTile
+            key={achievement.id}
+            achievement={achievement}
+            isNew={newSet.has(achievement.id)}
+          />
+        ))}
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-[var(--foreground)] opacity-40">
+        Badges unlock from focus, journal entries, tasks, destinations, and room unlocks you
+        already have. New badges are marked seen when you leave the cabinet.
+      </p>
+    </div>
+  );
+}
+
+export function AchievementCabinetArea({
+  achievements,
+  newIds,
+}: {
+  achievements: AchievementProgress[];
+  newIds: string[];
+}) {
+  const earned = achievements.filter((achievement) => achievement.unlocked);
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--accent)]">
+            Collection
+          </p>
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl">
+            Achievement Cabinet
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--foreground)] opacity-60">
+            {earned.length} of {achievements.length} badges earned. Every badge comes from progress you already made, and nothing resets.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {newIds.length > 0 && (
+            <span className="rounded-full bg-[var(--accent)] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white">
+              {newIds.length} new
+            </span>
+          )}
+          <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-[var(--foreground)] opacity-65">
+            {earned.length}/{achievements.length} earned
+          </span>
+        </div>
+      </div>
+      <AchievementCabinetContent achievements={achievements} newIds={newIds} />
+    </div>
+  );
+}
+
 export function AchievementPanel({
   achievements,
   newIds,
@@ -181,14 +313,7 @@ export function AchievementPanel({
   newIds: string[];
   onClose: () => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('all');
   const earned = achievements.filter((achievement) => achievement.unlocked);
-  const next = nextAchievement(achievements);
-  const newSet = new Set(newIds);
-  const visible =
-    filter === 'all'
-      ? achievements
-      : achievements.filter((achievement) => achievement.category === filter);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -230,80 +355,9 @@ export function AchievementPanel({
             <X className="h-5 w-5" />
           </button>
         </div>
-
-        {next ? (
-          <div
-            data-next-achievement={next.id}
-            className="mt-5 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4"
-          >
-            <div className="flex items-start gap-3">
-              <BadgeMedallion achievement={next} size="lg" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
-                  Next badge
-                </p>
-                <p className="mt-0.5 text-sm font-bold text-[var(--foreground)]">{next.title}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--foreground)] opacity-60">
-                  {next.description}
-                </p>
-                <div className="mt-3 flex flex-col gap-1 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50 sm:flex-row sm:items-center sm:justify-between">
-                  <span>{formatAchievementProgress(next)}</span>
-                  <span>{formatAchievementRemaining(next)} to go</span>
-                </div>
-                <ProgressBar achievement={next} className="mt-1.5" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-5 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] p-4 text-sm font-bold text-[var(--foreground)]">
-            Every badge is earned. The cabinet is full.
-          </div>
-        )}
-
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            aria-pressed={filter === 'all'}
-            className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
-              filter === 'all'
-                ? 'bg-[var(--accent)] text-white'
-                : 'bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
-            }`}
-          >
-            All
-          </button>
-          {ACHIEVEMENT_CATEGORIES.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => setFilter(category.id)}
-              aria-pressed={filter === category.id}
-              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
-                filter === category.id
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'bg-[var(--surface-secondary)] text-[var(--foreground)] opacity-70 hover:opacity-100'
-              }`}
-            >
-              {category.label}
-            </button>
-          ))}
+        <div className="mt-5">
+          <AchievementCabinetContent achievements={achievements} newIds={newIds} />
         </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {visible.map((achievement) => (
-            <AchievementTile
-              key={achievement.id}
-              achievement={achievement}
-              isNew={newSet.has(achievement.id)}
-            />
-          ))}
-        </div>
-
-        <p className="mt-5 text-[11px] leading-relaxed text-[var(--foreground)] opacity-40">
-          Badges unlock from focus, journal entries, tasks, destinations, and room unlocks you
-          already have. New badges are marked seen when you close this cabinet.
-        </p>
       </div>
     </div>
   );
