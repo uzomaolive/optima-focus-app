@@ -39,12 +39,17 @@ export default function PlannerGoalsView({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | GoalStatus>('all');
   const [sortBy, setSortBy] = useState<SortBy>('deadline');
+  const [showArchived, setShowArchived] = useState(false);
 
   const categoryById = new Map(data.categories.map((category) => [category.id, category]));
   const selectedCategory = categoryFilter ? categoryById.get(categoryFilter) : undefined;
   const query = search.trim().toLowerCase();
+  const activeGoalList = data.goals.filter((goal) => !goal.archivedAt);
+  const archivedGoalList = [...data.goals]
+    .filter((goal) => goal.archivedAt)
+    .sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
 
-  const filtered = data.goals
+  const filtered = activeGoalList
     .filter((goal) => {
       if (categoryFilter && goal.categoryId !== categoryFilter) return false;
       if (statusFilter !== 'all' && goal.status !== statusFilter) return false;
@@ -52,31 +57,82 @@ export default function PlannerGoalsView({
       const searchable = [
         goal.title,
         goal.description,
+        goal.reason,
         goal.target,
         ...goal.milestones.map((milestone) => milestone.title),
-        ...goal.notes.map((note) => note.body),
+        ...goal.updates.map((update) => update.body),
       ]
         .join(' ')
         .toLowerCase();
       return searchable.includes(query);
     })
     .sort((a, b) => {
-      if (sortBy === 'deadline') return a.deadline.localeCompare(b.deadline);
+      if (sortBy === 'deadline') return a.endDate.localeCompare(b.endDate);
       if (sortBy === 'title') return a.title.localeCompare(b.title);
-      if (sortBy === 'progress') return goalProgress(b) - goalProgress(a);
+      if (sortBy === 'progress') return goalProgress(b, data.goals) - goalProgress(a, data.goals);
       return (PRIORITY_RANK[a.priority] ?? 1) - (PRIORITY_RANK[b.priority] ?? 1);
     });
 
   const categoryGoals = categoryFilter
-    ? data.goals.filter((goal) => goal.categoryId === categoryFilter)
+    ? activeGoalList.filter((goal) => goal.categoryId === categoryFilter)
     : [];
   const categoryAverage =
     categoryGoals.length > 0
       ? Math.round(
-          categoryGoals.reduce((total, goal) => total + goalProgress(goal), 0) /
+          categoryGoals.reduce((total, goal) => total + goalProgress(goal, data.goals), 0) /
             categoryGoals.length,
         )
       : 0;
+
+  if (showArchived) {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--planner-accent)]">
+              Archive
+            </p>
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl">
+              Archived goals
+            </h1>
+            <p className="mt-1 text-sm text-[var(--foreground)] opacity-60">
+              Completed goals set aside from active planning. Open one to restore it.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowArchived(false)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--planner-accent-border)] bg-[var(--planner-accent-soft)] px-4 py-2.5 text-xs font-bold text-[var(--planner-accent)] transition hover:bg-[var(--planner-accent-border)]"
+          >
+            Back to active goals
+          </button>
+        </div>
+
+        {archivedGoalList.length === 0 ? (
+          <div className="rounded-[2rem] border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+            <p className="text-sm font-bold text-[var(--foreground)]">No archived goals yet.</p>
+            <p className="mt-1 text-xs text-[var(--foreground)] opacity-55">
+              Completed goals you archive will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 xl:grid-cols-2">
+            {archivedGoalList.map((goal) => (
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                goals={data.goals}
+                category={categoryById.get(goal.categoryId)}
+                tasks={tasks}
+                onOpen={onOpenGoal}
+                onEdit={onEditGoal}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -86,7 +142,7 @@ export default function PlannerGoalsView({
             {selectedCategory ? 'Category view' : 'Big picture'}
           </p>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-[var(--foreground)] sm:text-3xl">
-            {selectedCategory ? selectedCategory.name : `${data.year} Annual Goals`}
+            {selectedCategory ? selectedCategory.name : `${data.year} Goals`}
           </h1>
           <p className="mt-1 text-sm text-[var(--foreground)] opacity-60">
             {selectedCategory
@@ -94,14 +150,25 @@ export default function PlannerGoalsView({
               : 'Choose what matters this year and break it into work you can finish.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onAddGoal}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--planner-accent)] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--planner-accent-strong)] hover:shadow-md"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add Goal
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {archivedGoalList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowArchived(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-4 py-2.5 text-xs font-bold text-[var(--foreground)] transition hover:border-[var(--planner-accent-border)]"
+            >
+              Archived ({archivedGoalList.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onAddGoal}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--planner-accent)] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--planner-accent-strong)] hover:shadow-md"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Goal
+          </button>
+        </div>
       </div>
 
       {selectedCategory && (
@@ -141,7 +208,7 @@ export default function PlannerGoalsView({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search goals, milestones, notes..."
+              placeholder="Search goals, milestones, updates..."
               className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] py-2.5 pl-9 pr-3 text-xs font-medium text-[var(--foreground)] outline-none transition focus:border-[var(--planner-accent)]"
             />
           </label>
@@ -195,11 +262,11 @@ export default function PlannerGoalsView({
           </label>
         </div>
         <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-45">
-          Showing {filtered.length} of {data.goals.length} {data.goals.length === 1 ? 'goal' : 'goals'}
+          Showing {filtered.length} of {activeGoalList.length} {activeGoalList.length === 1 ? 'goal' : 'goals'}
         </p>
       </div>
 
-      {data.goals.length === 0 ? (
+      {activeGoalList.length === 0 ? (
         <div className="rounded-[2rem] border border-dashed border-[var(--planner-accent-border)] bg-[var(--surface)] p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--planner-accent-soft)] text-[var(--planner-accent)]">
             <Target className="h-6 w-6" aria-hidden="true" />
@@ -243,6 +310,7 @@ export default function PlannerGoalsView({
             <GoalCard
               key={goal.id}
               goal={goal}
+              goals={data.goals}
               category={categoryById.get(goal.categoryId)}
               tasks={tasks}
               onOpen={onOpenGoal}
@@ -252,7 +320,7 @@ export default function PlannerGoalsView({
         </div>
       )}
 
-      {selectedCategory && data.goals.length > 0 && categoryGoals.length === 0 && (
+      {selectedCategory && activeGoalList.length > 0 && categoryGoals.length === 0 && (
         <p className="text-xs font-medium text-[var(--foreground)] opacity-55">
           This category has no goals yet. Add one to start building {selectedCategory.name.toLowerCase()}.
         </p>

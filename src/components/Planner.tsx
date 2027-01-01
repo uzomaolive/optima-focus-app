@@ -24,7 +24,15 @@ import {
   savePlannerData,
   savePlannerTasks,
 } from '@/lib/planner';
+import {
+  GOAL_LEVEL_ORDER,
+  defaultPeriodKey as getDefaultPeriodKey,
+  goalLevelRank,
+  periodKeysForYear,
+  periodRange,
+} from '@/lib/plannerPeriods';
 import type {
+  GoalLevel,
   PlannerCategory,
   PlannerData,
   PlannerGoal,
@@ -32,6 +40,13 @@ import type {
 } from '@/lib/planner';
 
 type PlannerView = 'dashboard' | 'goals' | 'categories';
+
+type GoalFormState = {
+  goal?: PlannerGoal;
+  defaultLevel?: GoalLevel;
+  defaultPeriodKey?: string;
+  defaultParentGoalId?: string | null;
+};
 
 const NAV_ITEMS: { id: PlannerView; label: string; Icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
@@ -53,7 +68,7 @@ export default function Planner({
   const [journalEntries] = useState(() => loadRecentJournalPreviews(3));
   const [view, setView] = useState<PlannerView>('dashboard');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  const [goalForm, setGoalForm] = useState<{ goal?: PlannerGoal } | null>(null);
+  const [goalForm, setGoalForm] = useState<GoalFormState | null>(null);
   const [goalDetailId, setGoalDetailId] = useState<string | null>(null);
   const [categoryModal, setCategoryModal] = useState<{ category?: PlannerCategory } | null>(null);
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
@@ -91,6 +106,61 @@ export default function Planner({
     setGoalForm({ goal });
   };
 
+  const openChildGoal = (parent: PlannerGoal) => {
+    const rank = goalLevelRank(parent.level);
+    const nextLevel = GOAL_LEVEL_ORDER[rank + 1];
+    if (!nextLevel) return;
+    const parentRange = periodRange(parent.level, parent.periodKey) ?? {
+      start: parent.startDate,
+      end: parent.endDate,
+    };
+    const childKeys = periodKeysForYear(nextLevel, data.year);
+    const rangeFor = (key: string) => periodRange(nextLevel, key);
+    const childPeriodKey =
+      childKeys.find((key) => {
+        const range = rangeFor(key);
+        return range && range.start >= parentRange.start && range.end <= parentRange.end;
+      }) ??
+      childKeys.find((key) => {
+        const range = rangeFor(key);
+        return range && range.start <= parentRange.end && parentRange.start <= range.end;
+      }) ??
+      getDefaultPeriodKey(nextLevel, data.year);
+    setGoalDetailId(null);
+    setGoalForm({
+      defaultLevel: nextLevel,
+      defaultPeriodKey: childPeriodKey,
+      defaultParentGoalId: parent.id,
+    });
+  };
+
+  const archiveGoal = (goalId: string) => {
+    const archivedAt = createTimestamp();
+    setData((prev) => ({
+      ...prev,
+      goals: prev.goals.map((item) => {
+        if (item.id === goalId && item.status === 'completed') {
+          return { ...item, archivedAt, updatedAt: archivedAt };
+        }
+        if (item.parentGoalId === goalId) {
+          return { ...item, parentGoalId: null, updatedAt: archivedAt };
+        }
+        return item;
+      }),
+    }));
+  };
+
+  const restoreGoal = (goalId: string) => {
+    setData((prev) => ({
+      ...prev,
+      goals: prev.goals.map((item) =>
+        item.id === goalId
+          ? { ...item, archivedAt: null, updatedAt: createTimestamp() }
+          : item,
+      ),
+    }));
+  };
+
   const saveGoal = (goal: PlannerGoal) => {
     setData((prev) => ({
       ...prev,
@@ -111,9 +181,14 @@ export default function Planner({
   const deleteGoal = (goalId: string) => {
     const goal = data.goals.find((item) => item.id === goalId);
     if (!goal) return;
+    const childCount = data.goals.filter((item) => item.parentGoalId === goalId).length;
+    const childNote =
+      childCount > 0
+        ? ` Its ${childCount} ${childCount === 1 ? 'child goal' : 'child goals'} will stay and become unlinked.`
+        : '';
     if (
       !window.confirm(
-        `Delete "${goal.title}"? Its milestones, notes, and task links will be removed from this goal.`,
+        `Delete "${goal.title}"?${childNote} Its milestones, updates, and task links will be removed from this goal.`,
       )
     ) {
       return;
@@ -128,7 +203,13 @@ export default function Planner({
 
     setData((prev) => ({
       ...prev,
-      goals: prev.goals.filter((item) => item.id !== goalId),
+      goals: prev.goals
+        .filter((item) => item.id !== goalId)
+        .map((item) =>
+          item.parentGoalId === goalId
+            ? { ...item, parentGoalId: null, updatedAt: createTimestamp() }
+            : item,
+        ),
     }));
     setGoalDetailId(null);
     setGoalForm((current) => (current?.goal?.id === goalId ? null : current));
@@ -241,7 +322,7 @@ export default function Planner({
                 const active = view === id;
                 const count =
                   id === 'goals'
-                    ? data.goals.length
+                    ? data.goals.filter((goal) => !goal.archivedAt).length
                     : id === 'categories'
                       ? data.categories.length
                       : null;
@@ -331,11 +412,16 @@ export default function Planner({
         <GoalDetailModal
           goal={selectedGoal}
           category={categoryById.get(selectedGoal.categoryId)}
+          goals={data.goals}
           tasks={tasks}
           onUpdate={updateGoal}
           onDelete={deleteGoal}
           onEdit={openEditGoal}
           onToggleTaskLink={toggleTaskLink}
+          onOpenGoal={(goalId) => setGoalDetailId(goalId)}
+          onAddChild={openChildGoal}
+          onArchive={archiveGoal}
+          onRestore={restoreGoal}
           onClose={() => setGoalDetailId(null)}
         />
       )}
@@ -344,8 +430,12 @@ export default function Planner({
         <GoalFormModal
           goal={goalForm.goal}
           categories={data.categories}
+          goals={data.goals}
           year={data.year}
           defaultCategoryId={categoryFilter}
+          defaultLevel={goalForm.defaultLevel}
+          defaultPeriodKey={goalForm.defaultPeriodKey}
+          defaultParentGoalId={goalForm.defaultParentGoalId}
           onSave={saveGoal}
           onClose={() => setGoalForm(null)}
         />
@@ -361,7 +451,7 @@ export default function Planner({
 
       {quickTaskOpen && (
         <QuickTaskModal
-          goals={data.goals}
+          goals={data.goals.filter((goal) => !goal.archivedAt)}
           defaultDate={plannerToday()}
           onSave={addQuickTask}
           onClose={() => setQuickTaskOpen(false)}

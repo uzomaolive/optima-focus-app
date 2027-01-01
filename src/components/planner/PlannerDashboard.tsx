@@ -78,7 +78,8 @@ export default function PlannerDashboard({
   });
   const today = plannerToday();
 
-  const goals = data.goals;
+  const allGoals = data.goals;
+  const goals = data.goals.filter((goal) => !goal.archivedAt);
   const categoryById = new Map<string, PlannerCategory>(
     data.categories.map((category) => [category.id, category]),
   );
@@ -86,16 +87,18 @@ export default function PlannerDashboard({
   const goalIds = new Set(goals.map((goal) => goal.id));
   const averageProgress =
     goals.length > 0
-      ? Math.round(goals.reduce((total, goal) => total + goalProgress(goal), 0) / goals.length)
+      ? Math.round(
+          goals.reduce((total, goal) => total + goalProgress(goal, allGoals), 0) / goals.length,
+        )
       : 0;
   const completedGoals = goals.filter((goal) => goal.status === 'completed').length;
-  const activeGoals = [...goals]
+  const activeGoalCards = [...goals]
     .filter((goal) => goal.status !== 'completed')
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+    .sort((a, b) => a.endDate.localeCompare(b.endDate))
     .slice(0, 3);
   const upcomingDeadlines = [...goals]
-    .filter((goal) => goal.status !== 'completed' && goal.deadline)
-    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+    .filter((goal) => goal.status !== 'completed' && goal.endDate)
+    .sort((a, b) => a.endDate.localeCompare(b.endDate))
     .slice(0, 4);
   const statusCounts = GOAL_STATUSES.map((status) => ({
     ...status,
@@ -107,8 +110,10 @@ export default function PlannerDashboard({
       const progress =
         categoryGoals.length > 0
           ? Math.round(
-              categoryGoals.reduce((total, goal) => total + goalProgress(goal), 0) /
-                categoryGoals.length,
+              categoryGoals.reduce(
+                (total, goal) => total + goalProgress(goal, allGoals),
+                0,
+              ) / categoryGoals.length,
             )
           : 0;
       return { category, count: categoryGoals.length, progress };
@@ -129,8 +134,8 @@ export default function PlannerDashboard({
         .map((milestone) => ({ goal, milestone })),
     )
     .sort((a, b) =>
-      (a.milestone.dueDate ?? a.goal.deadline).localeCompare(
-        b.milestone.dueDate ?? b.goal.deadline,
+      (a.milestone.dueDate ?? a.goal.endDate).localeCompare(
+        b.milestone.dueDate ?? b.goal.endDate,
       ),
     )
     .slice(0, 6);
@@ -203,7 +208,7 @@ export default function PlannerDashboard({
       </section>
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryCard label="Annual goals" value={String(goals.length)} detail="for 2027" />
+        <SummaryCard label="Active goals" value={String(goals.length)} detail="across all levels" />
         <SummaryCard label="Average progress" value={`${averageProgress}%`} detail="across all goals" />
         <SummaryCard label="Completed" value={String(completedGoals)} detail="goals achieved" />
         <SummaryCard
@@ -221,7 +226,7 @@ export default function PlannerDashboard({
                 Year progress
               </p>
               <h2 className="mt-1 text-xl font-black tracking-tight text-[var(--foreground)]">
-                Annual goals
+                Active goals
               </h2>
             </div>
             <button
@@ -305,12 +310,13 @@ export default function PlannerDashboard({
             </div>
           </div>
 
-          {activeGoals.length > 0 && (
+          {activeGoalCards.length > 0 && (
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {activeGoals.map((goal) => (
+              {activeGoalCards.map((goal) => (
                 <GoalCard
                   key={goal.id}
                   goal={goal}
+                  goals={allGoals}
                   category={categoryById.get(goal.categoryId)}
                   tasks={tasks}
                   onOpen={onOpenGoal}
@@ -394,13 +400,13 @@ export default function PlannerDashboard({
                 </h2>
               </div>
               <span className="rounded-full bg-[var(--planner-accent-soft)] px-2.5 py-1 text-[10px] font-black text-[var(--planner-accent)]">
-                {linkedTasks.length > 0 ? `${linkedProgress}%` : '—'}
+                {linkedTasks.length > 0 ? `${linkedProgress}%` : 'None'}
               </span>
             </div>
             <p className="mt-2 text-xs text-[var(--foreground)] opacity-55">
               {linkedTasks.length > 0
                 ? `${linkedDone} of ${linkedTasks.length} linked tasks are complete.`
-                : 'Link tasks to annual goals to see how daily work adds up.'}
+                : 'Link tasks to goals to see how daily work adds up.'}
             </p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-secondary)]">
               <div
@@ -427,7 +433,7 @@ export default function PlannerDashboard({
           ) : (
             <ul className="mt-3 space-y-2">
               {upcomingDeadlines.map((goal) => {
-                const overdue = goal.deadline < today;
+                const overdue = goal.endDate < today;
                 return (
                   <li key={goal.id}>
                     <button
@@ -440,7 +446,7 @@ export default function PlannerDashboard({
                           {goal.title}
                         </span>
                         <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
-                          {formatPlannerDate(goal.deadline)}
+                          {formatPlannerDate(goal.endDate)}
                         </span>
                       </span>
                       {overdue && (
