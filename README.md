@@ -66,17 +66,18 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## 2027 Digital Planner
 
-The Planner tab is the 2027 Digital Planner. It has Dashboard, Plan, and Categories sections:
+The Planner tab is the 2027 Digital Planner. It has Dashboard, Plan, Reviews, and Categories sections:
 
 - **Dashboard:** welcome and current date; active goal summary; overall progress ring; status and category progress bars; active goals; upcoming deadlines and milestones; today's priorities from existing tasks; upcoming tasks; recent journal reflections; goal alignment summary; and quick actions to add a goal, add a task, or open Journal, Calendar, and Pomodoro.
 - **Plan:** Annual, Quarterly, Monthly, Weekly, and Today tabs with period navigation. Each tab shows goals for the selected level and period with search, category and status filters, sorting, and Add goal prefilled for that period. Monthly shows dated tasks, Weekly shows Monday to Sunday day groups with add task for each day, and Today shows the day's tasks with a link to Journal. The Annual tab has an Archived toggle with restore and delete actions.
+- **Reviews:** Daily, Weekly, Monthly, Quarterly, and Yearly tabs with period navigation. Each review shows a live snapshot of goals in the period, completed and open tasks, falling-behind goals, overdue milestones, and progress updates. Daily reviews also show the day's Journal mood and excerpt with a link to open the Journal. Missing reviews start from auto-drafted wins, blockers, and next-period priorities that stay editable. Saving stores one review per cadence and period, and saved reviews appear in a history list.
 - **Categories:** twelve default categories with custom add, edit, and delete. Each category has its own goal view with milestones, deadlines, and progress. Deleting a category moves its goals to another category.
 
 Goals cascade from annual to quarterly, monthly, weekly, and daily. Each goal can link to a parent goal one level above, choose its period, set start and end dates, explain why it matters, and track a target label plus a numeric target with current value and unit. Progress can come from manual updates, milestones, a measurable target, or child goal rollups. Progress updates keep timestamped history and can update manual progress or metric current values. Goals that fall at least 15 percentage points behind expected time progress show a falling-behind badge, and completed goals can be archived and restored.
 
 Task alignment works across all goal levels: adding a task from Plan or a goal detail links it to a goal, and goal details can link or unlink existing tasks. Tasks stay in `optima-tasks`, so Planner additions appear in Pomodoro and Calendar.
 
-Planner data is stored under `optima-planner` version 2 and included in backups. Existing version 1 planner data migrates when loaded. The app remains local-first: no Supabase project, database, or authentication exists, so accounts and cross-device sync are not active yet. A free backend choice and credentials are needed before sync can be added.
+Planner data, including goals and saved reviews, is stored under `optima-planner` version 2 and included in backups. Existing version 1 planner data migrates when loaded. The app remains local-first: no Supabase project, database, or authentication exists, so accounts and cross-device sync are not active yet. A free backend choice and credentials are needed before sync can be added.
 
 ## Your Little World
 

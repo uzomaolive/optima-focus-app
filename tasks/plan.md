@@ -100,14 +100,14 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Phase 3: Reviews
 
-- [ ] Task 8: Add review snapshot and auto-draft helpers
+- [x] Task 8: Add review snapshot and auto-draft helpers
   - Acceptance: helpers collect goals whose period lies fully inside the review period, include archived completed goals, collect tasks scheduled in the period, collect goal updates in the period, compute counts and average progress, list falling-behind goals and overdue milestones, return the daily Journal snapshot, and generate draft wins, blockers, and next priorities with caps of five; normalize saved reviews by cadence and period key; no UI divergence from the spec.
   - Verify: `./node_modules/.bin/tsc --noEmit`; browser seeded data checks through the Reviews view in Task 9.
   - Files: `src/lib/plannerReviews.ts`, `src/lib/plannerPeriods.ts` if period helpers need review-specific adjustments.
   - Size: Medium.
   - Depends on: Task 1.
 
-- [ ] Task 9: Build Reviews workspace and persistence
+- [x] Task 9: Build Reviews workspace and persistence
   - Acceptance: sidebar Reviews opens cadence tabs Daily, Weekly, Monthly, Quarterly, and Yearly with matching period navigator; live snapshot shows goals, progress, falling-behind goals, updates, and tasks; daily review shows Journal mood and excerpt with Open Journal action; unsaved periods show auto-draft in editable Wins, Blockers, Lessons, Next priorities, and Notes fields; Save creates or updates one review per cadence and period key; saved review loads on return and saved history lists periods newest first; saved indicator shows in navigator; reviews persist on reload; backup export and import restore goals and reviews; mobile layout has no overflow.
   - Verify: browser save and edit reviews for all five cadences, reload, open past review from history, test daily Journal link, back up and restore, check 320, 390, and 1280.
   - Files: `src/components/planner/PlannerReviewsView.tsx` (new), `src/components/Planner.tsx`, `src/app/globals.css` only if a new token is needed.
@@ -116,10 +116,10 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Checkpoint: PR 3
 
-- [ ] Reviews for daily, weekly, monthly, quarterly, and yearly periods auto-draft, save, edit, and reload
-- [ ] Daily review links to Journal and shows the day's entry
-- [ ] Backup round trip keeps version 2 goals and reviews
-- [ ] Mobile layouts pass at 320, 390, and 1280
+- [x] Reviews for daily, weekly, monthly, quarterly, and yearly periods auto-draft, save, edit, and reload
+- [x] Daily review links to Journal and shows the day's entry
+- [x] Backup round trip keeps version 2 goals and reviews
+- [x] Mobile layouts pass at 320, 390, and 1280
 
 ### Phase 4: Dashboard, categories, documentation
 
