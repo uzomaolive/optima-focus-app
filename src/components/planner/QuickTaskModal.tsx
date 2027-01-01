@@ -2,22 +2,30 @@
 
 import React, { useState } from 'react';
 import PlannerModal from '@/components/planner/PlannerModal';
+import { GOAL_LEVELS } from '@/lib/planner';
 import type { PlannerGoal } from '@/lib/planner';
 
 export default function QuickTaskModal({
   goals,
   defaultDate,
+  defaultGoalId,
   onSave,
   onClose,
 }: {
   goals: PlannerGoal[];
   defaultDate: string;
+  defaultGoalId?: string | null;
   onSave: (task: { title: string; date: string; goalId: string | null }) => void;
   onClose: () => void;
 }) {
+  const activeGoals = goals.filter((goal) => !goal.archivedAt);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(defaultDate);
-  const [goalId, setGoalId] = useState('');
+  const [goalId, setGoalId] = useState(() =>
+    defaultGoalId && activeGoals.some((goal) => goal.id === defaultGoalId)
+      ? defaultGoalId
+      : '',
+  );
   const [error, setError] = useState('');
 
   const submit = (event: React.FormEvent) => {
@@ -29,10 +37,6 @@ export default function QuickTaskModal({
     }
     if (!date) {
       setError('Choose a date.');
-      return;
-    }
-    if (date < defaultDate) {
-      setError('Choose today or a later date.');
       return;
     }
     onSave({ title: nextTitle, date, goalId: goalId || null });
@@ -72,7 +76,6 @@ export default function QuickTaskModal({
             <input
               id="quick-task-date"
               type="date"
-              min={defaultDate}
               value={date}
               onChange={(event) => setDate(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-sm font-bold text-[var(--foreground)] outline-none focus:border-[var(--planner-accent)]"
@@ -89,11 +92,19 @@ export default function QuickTaskModal({
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-secondary)] px-3 py-2.5 text-sm font-bold text-[var(--foreground)] outline-none focus:border-[var(--planner-accent)]"
             >
               <option value="">No goal link</option>
-              {goals.map((goal) => (
-                <option key={goal.id} value={goal.id}>
-                  {goal.title}
-                </option>
-              ))}
+              {GOAL_LEVELS.map((level) => {
+                const levelGoals = activeGoals.filter((goal) => goal.level === level.value);
+                if (levelGoals.length === 0) return null;
+                return (
+                  <optgroup key={level.value} label={level.label}>
+                    {levelGoals.map((goal) => (
+                      <option key={goal.id} value={goal.id}>
+                        {goal.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </select>
           </div>
         </div>

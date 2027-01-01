@@ -576,13 +576,13 @@ export const expectedProgress = (goal: PlannerGoal, today: string = plannerToday
   if (!isValidDateKey(goal.startDate) || !isValidDateKey(goal.endDate)) return 0;
   const todayKey = isValidDateKey(today) ? today : plannerToday();
   if (todayKey < goal.startDate) return 0;
-  if (todayKey >= goal.endDate) return 100;
+  if (todayKey > goal.endDate) return 100;
   const totalDays = Math.round(
     (new Date(`${goal.endDate}T00:00:00Z`).getTime() -
       new Date(`${goal.startDate}T00:00:00Z`).getTime()) /
       86_400_000,
   );
-  if (totalDays <= 0) return 100;
+  if (totalDays <= 0) return 0;
   const elapsedDays = Math.round(
     (new Date(`${todayKey}T00:00:00Z`).getTime() -
       new Date(`${goal.startDate}T00:00:00Z`).getTime()) /

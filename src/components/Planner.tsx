@@ -7,7 +7,7 @@ import {
   Target,
 } from 'lucide-react';
 import PlannerDashboard from '@/components/planner/PlannerDashboard';
-import PlannerGoalsView from '@/components/planner/PlannerGoalsView';
+import PlannerPlanView from '@/components/planner/PlannerPlanView';
 import PlannerCategoriesView from '@/components/planner/PlannerCategoriesView';
 import GoalFormModal from '@/components/planner/GoalFormModal';
 import GoalDetailModal from '@/components/planner/GoalDetailModal';
@@ -39,7 +39,7 @@ import type {
   PlannerTask,
 } from '@/lib/planner';
 
-type PlannerView = 'dashboard' | 'goals' | 'categories';
+type PlannerView = 'dashboard' | 'plan' | 'categories';
 
 type GoalFormState = {
   goal?: PlannerGoal;
@@ -50,9 +50,20 @@ type GoalFormState = {
 
 const NAV_ITEMS: { id: PlannerView; label: string; Icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { id: 'goals', label: 'Annual Goals', Icon: Target },
+  { id: 'plan', label: 'Plan', Icon: Target },
   { id: 'categories', label: 'Categories', Icon: Layers },
 ];
+
+const createPlanPeriods = (year: number): Record<GoalLevel, string> => {
+  const today = plannerToday();
+  return {
+    annual: getDefaultPeriodKey('annual', year, today),
+    quarterly: getDefaultPeriodKey('quarterly', year, today),
+    monthly: getDefaultPeriodKey('monthly', year, today),
+    weekly: getDefaultPeriodKey('weekly', year, today),
+    daily: getDefaultPeriodKey('daily', year, today),
+  };
+};
 
 export default function Planner({
   onOpenJournal,
@@ -67,11 +78,18 @@ export default function Planner({
   const [tasks, setTasks] = useState<PlannerTask[]>(() => loadPlannerTasks());
   const [journalEntries] = useState(() => loadRecentJournalPreviews(3));
   const [view, setView] = useState<PlannerView>('dashboard');
+  const [planLevel, setPlanLevel] = useState<GoalLevel>('annual');
+  const [planPeriods, setPlanPeriods] = useState<Record<GoalLevel, string>>(() =>
+    createPlanPeriods(data.year),
+  );
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [goalForm, setGoalForm] = useState<GoalFormState | null>(null);
   const [goalDetailId, setGoalDetailId] = useState<string | null>(null);
   const [categoryModal, setCategoryModal] = useState<{ category?: PlannerCategory } | null>(null);
-  const [quickTaskOpen, setQuickTaskOpen] = useState(false);
+  const [quickTask, setQuickTask] = useState<{
+    defaultDate: string;
+    defaultGoalId?: string | null;
+  } | null>(null);
 
   useEffect(() => {
     savePlannerData(data);
@@ -89,17 +107,23 @@ export default function Planner({
 
   const switchView = (nextView: PlannerView) => {
     setView(nextView);
-    if (nextView === 'goals') setCategoryFilter(null);
+    if (nextView === 'plan') setCategoryFilter(null);
     window.scrollTo(0, 0);
   };
 
   const openCategory = (categoryId: string) => {
     setCategoryFilter(categoryId);
-    setView('goals');
+    setView('plan');
     window.scrollTo(0, 0);
   };
 
   const openAddGoal = () => setGoalForm({});
+
+  const openAddGoalFor = (level: GoalLevel, periodKey: string) =>
+    setGoalForm({ defaultLevel: level, defaultPeriodKey: periodKey });
+
+  const openQuickTask = (defaultDate: string = plannerToday(), defaultGoalId: string | null = null) =>
+    setQuickTask({ defaultDate, defaultGoalId });
 
   const openEditGoal = (goal: PlannerGoal) => {
     setGoalDetailId(null);
@@ -168,6 +192,8 @@ export default function Planner({
         ? prev.goals.map((item) => (item.id === goal.id ? goal : item))
         : [...prev.goals, goal],
     }));
+    setPlanPeriods((prev) => ({ ...prev, [goal.level]: goal.periodKey }));
+    setPlanLevel(goal.level);
     setGoalForm(null);
   };
 
@@ -321,7 +347,7 @@ export default function Planner({
               {NAV_ITEMS.map(({ id, label, Icon }) => {
                 const active = view === id;
                 const count =
-                  id === 'goals'
+                  id === 'plan'
                     ? data.goals.filter((goal) => !goal.archivedAt).length
                     : id === 'categories'
                       ? data.categories.length
@@ -374,8 +400,8 @@ export default function Planner({
               tasks={tasks}
               journalEntries={journalEntries}
               onAddGoal={openAddGoal}
-              onAddTask={() => setQuickTaskOpen(true)}
-              onOpenGoals={() => switchView('goals')}
+              onAddTask={() => openQuickTask(plannerToday())}
+              onOpenGoals={() => switchView('plan')}
               onOpenGoal={(goalId) => setGoalDetailId(goalId)}
               onOpenCategory={openCategory}
               onOpenJournal={onOpenJournal}
@@ -384,15 +410,25 @@ export default function Planner({
             />
           )}
 
-          {view === 'goals' && (
-            <PlannerGoalsView
+          {view === 'plan' && (
+            <PlannerPlanView
               data={data}
+              tasks={tasks}
+              level={planLevel}
+              onLevelChange={setPlanLevel}
+              periodKey={planPeriods[planLevel]}
+              onPeriodChange={(nextPeriod) =>
+                setPlanPeriods((prev) => ({ ...prev, [planLevel]: nextPeriod }))
+              }
               categoryFilter={categoryFilter}
               onCategoryFilterChange={setCategoryFilter}
-              onAddGoal={openAddGoal}
+              onAddGoal={openAddGoalFor}
               onOpenGoal={(goalId) => setGoalDetailId(goalId)}
               onEditGoal={openEditGoal}
-              tasks={tasks}
+              onRestoreGoal={restoreGoal}
+              onDeleteGoal={deleteGoal}
+              onAddTask={(date) => openQuickTask(date)}
+              onOpenJournal={onOpenJournal}
             />
           )}
 
@@ -449,12 +485,13 @@ export default function Planner({
         />
       )}
 
-      {quickTaskOpen && (
+      {quickTask && (
         <QuickTaskModal
           goals={data.goals.filter((goal) => !goal.archivedAt)}
-          defaultDate={plannerToday()}
+          defaultDate={quickTask.defaultDate}
+          defaultGoalId={quickTask.defaultGoalId}
           onSave={addQuickTask}
-          onClose={() => setQuickTaskOpen(false)}
+          onClose={() => setQuickTask(null)}
         />
       )}
     </div>
