@@ -1,16 +1,27 @@
 import { focusMinutesFor } from '@/lib/focusData';
 import type { HistoryEntry } from '@/lib/focusData';
 
-export type DecorSlot = 'wall' | 'rug' | 'lamp' | 'shelf';
+export type DecorSlot = 'wall' | 'rug' | 'lamp' | 'shelf' | 'desk';
 
 export type Season = 'auto' | 'spring' | 'summer' | 'autumn' | 'winter';
+
+export type Ambience =
+  | 'auto'
+  | 'clear'
+  | 'rain'
+  | 'petals'
+  | 'leaves'
+  | 'snow'
+  | 'fireflies';
 
 export type DecorSettings = {
   wall: string;
   rug: string;
   lamp: string;
   shelf: string;
+  desk: string;
   season: Season;
+  ambience: Ambience;
 };
 
 export type DecorStats = {
@@ -40,12 +51,15 @@ export const DEFAULT_DECOR: DecorSettings = {
   rug: 'classic',
   lamp: 'classic',
   shelf: 'books',
+  desk: 'oak',
   season: 'auto',
+  ambience: 'auto',
 };
 
 export const DECOR_SLOTS: { id: DecorSlot; label: string }[] = [
-  { id: 'wall', label: 'Wall' },
+  { id: 'wall', label: 'Wallpaper' },
   { id: 'rug', label: 'Rug' },
+  { id: 'desk', label: 'Desk' },
   { id: 'lamp', label: 'Lamp' },
   { id: 'shelf', label: 'Shelf' },
 ];
@@ -57,6 +71,27 @@ export const SEASON_OPTIONS: { id: Season; label: string; color: string }[] = [
   { id: 'autumn', label: 'Autumn', color: '#f59e0b' },
   { id: 'winter', label: 'Winter', color: '#cbd5e1' },
 ];
+
+export const AMBIENCE_OPTIONS: { id: Ambience; label: string; description: string }[] = [
+  { id: 'auto', label: 'Auto', description: 'Follow the current season.' },
+  { id: 'clear', label: 'Clear', description: 'A calm, quiet window.' },
+  { id: 'rain', label: 'Rain', description: 'Soft streaks on the glass.' },
+  { id: 'petals', label: 'Petals', description: 'Spring petals drifting past.' },
+  { id: 'leaves', label: 'Leaves', description: 'Autumn leaves turning in the wind.' },
+  { id: 'snow', label: 'Snow', description: 'Slow snowflakes in the air.' },
+  { id: 'fireflies', label: 'Fireflies', description: 'Warm lights in the window.' },
+];
+
+export const resolveAmbience = (
+  ambience: Ambience,
+  season: Exclude<Season, 'auto'>,
+): Exclude<Ambience, 'auto'> => {
+  if (ambience !== 'auto') return ambience;
+  if (season === 'spring') return 'petals';
+  if (season === 'summer') return 'fireflies';
+  if (season === 'autumn') return 'leaves';
+  return 'snow';
+};
 
 export const DECOR_ITEMS: DecorItem[] = [
   {
@@ -203,6 +238,42 @@ export const DECOR_ITEMS: DecorItem[] = [
     className: '',
     swatch: '#38bdf8',
   },
+  {
+    id: 'oak',
+    slot: 'desk',
+    name: 'Warm oak',
+    description: 'A sturdy oak desk with a soft honey grain.',
+    rule: { type: 'always' },
+    className: '',
+    swatch: '#c89b6d',
+  },
+  {
+    id: 'walnut',
+    slot: 'desk',
+    name: 'Walnut writing desk',
+    description: 'A deeper wood for slower, focused mornings.',
+    rule: { type: 'level', value: 3 },
+    className: '',
+    swatch: '#7c5236',
+  },
+  {
+    id: 'white',
+    slot: 'desk',
+    name: 'White studio desk',
+    description: 'A bright, clean surface that keeps the room airy.',
+    rule: { type: 'level', value: 5 },
+    className: '',
+    swatch: '#e2e8f0',
+  },
+  {
+    id: 'dark',
+    slot: 'desk',
+    name: 'Midnight desk',
+    description: 'A dark studio desk for late-night sessions.',
+    rule: { type: 'level', value: 7 },
+    className: '',
+    swatch: '#334155',
+  },
 ];
 
 const DECOR_KEY = 'optima-decor';
@@ -239,8 +310,12 @@ export const normalizeDecor = (settings: DecorSettings, stats: DecorStats): Deco
     rug: pick('rug', settings.rug),
     lamp: pick('lamp', settings.lamp),
     shelf: pick('shelf', settings.shelf),
+    desk: pick('desk', settings.desk),
     season: SEASON_OPTIONS.some((season) => season.id === settings.season)
       ? settings.season
+      : 'auto',
+    ambience: AMBIENCE_OPTIONS.some((option) => option.id === settings.ambience)
+      ? settings.ambience
       : 'auto',
   };
 };
@@ -289,9 +364,13 @@ export const loadDecor = (): DecorSettings => {
       rug: typeof parsed.rug === 'string' ? parsed.rug : DEFAULT_DECOR.rug,
       lamp: typeof parsed.lamp === 'string' ? parsed.lamp : DEFAULT_DECOR.lamp,
       shelf: typeof parsed.shelf === 'string' ? parsed.shelf : DEFAULT_DECOR.shelf,
+      desk: typeof parsed.desk === 'string' ? parsed.desk : DEFAULT_DECOR.desk,
       season: SEASON_OPTIONS.some((season) => season.id === parsed.season)
         ? (parsed.season as Season)
         : DEFAULT_DECOR.season,
+      ambience: AMBIENCE_OPTIONS.some((option) => option.id === parsed.ambience)
+        ? (parsed.ambience as Ambience)
+        : DEFAULT_DECOR.ambience,
     };
   } catch (error) {
     console.error('Failed to load room decor:', error);

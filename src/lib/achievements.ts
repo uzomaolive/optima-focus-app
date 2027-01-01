@@ -313,7 +313,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Unlock every room decor item.',
     category: 'room',
     metric: 'decorUnlocked',
-    target: 16,
+    target: DECOR_ITEMS.length,
     tier: 'gold',
     icon: 'home',
   },

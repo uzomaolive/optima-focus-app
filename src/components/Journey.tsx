@@ -367,7 +367,7 @@ function GoalRow({ goal, stats }: { goal: JourneyGoal; stats: JourneyStats }) {
   );
 }
 
-function DestinationArt({
+export function DestinationArt({
   destination,
   className = '',
 }: {

@@ -159,6 +159,7 @@ const BACKUP_KEYS = [
   'optima-interruptions',
   'optima-sound',
   'optima-decor',
+  'optima-world',
   'optima-phone-notifications',
   'optima-achievements',
   'optima-morning',
@@ -872,6 +873,10 @@ export default function Pomodoro() {
         const decor = payload.data['optima-decor'];
         if (decor !== undefined && (typeof decor !== 'object' || decor === null)) {
           throw new Error('The room decor data in this backup is invalid.');
+        }
+        const world = payload.data['optima-world'];
+        if (world !== undefined && (typeof world !== 'object' || world === null)) {
+          throw new Error('The world data in this backup is invalid.');
         }
         const phoneNotifications = payload.data['optima-phone-notifications'];
         if (
