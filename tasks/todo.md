@@ -1,178 +1,415 @@
-# Task List: 2027 Digital Planner Stage 1
+# Task List: 2027 Digital Planner Stage 2
 
-## Task 1: Planner data foundation
+Stage 2 is delivered in four PRs. Open each PR from `main` after the previous one merges. Do not stack long-lived branches.
 
-**Description:** Add planner types, default categories, load/save normalization, goal progress helpers, and ID generation.
+## PR 1: Goal model version 2
+
+### Task 1: Planner data model, migration, and helpers
+
+**Description:** Extend planner data to version 2, migrate version 1 records, add period utilities, and add progress, health, archive, parent, and child helpers.
 
 **Acceptance criteria:**
-- [x] `PlannerData` validates and normalizes categories, goals, milestones, and notes
-- [x] Default 12 categories exist
-- [x] Goal progress uses milestones when present, otherwise manual progress, and 100 for completed status
-- [x] Corrupt data falls back safely
-- [x] Data lives under `optima-planner`
+- [ ] `PlannerData` version 2 stores categories, goals, and reviews
+- [ ] `GoalLevel` includes `annual`, `quarterly`, `monthly`, `weekly`, and `daily`
+- [ ] Goals store `startDate`, `endDate`, `reason`, `metric`, `progressSource`, `updates`, and `archivedAt`
+- [ ] Version 1 notes migrate to updates without progress snapshots
+- [ ] Version 1 deadline migrates to end date
+- [ ] Version 1 goals without a start date receive January 1 of their goal year
+- [ ] Invalid parent links are cleared for missing parent, wrong level, wrong year, or cycle
+- [ ] Invalid metric and empty milestone sources fall back to manual
+- [ ] `src/lib/plannerPeriods.ts` provides period keys, ranges, labels, year lists, shifting, next period, date containment, overlap, default period, and suggested parent
+- [ ] ISO weeks run Monday to Sunday
+- [ ] `goalProgress` supports manual, milestones, metric, and children sources
+- [ ] Child rollup includes direct children and archived completed children
+- [ ] `expectedProgress` and `goalHealth` follow the spec threshold of 15 percentage points and overdue end date
+- [ ] Active and archived filter helpers and parent and child helpers exist
+- [ ] Existing callers compile with the new fields and progress signature
 
 **Verification:**
-- [x] `./node_modules/.bin/tsc --noEmit`
-- [x] ESLint on `src/lib/planner.ts`
+- [ ] `./node_modules/.bin/tsc --noEmit`
+- [ ] Seed version 1 data in localStorage, open Planner, edit a goal, and inspect saved version 2 data
 
 **Dependencies:** None
 
 **Files likely touched:**
 - `src/lib/planner.ts`
+- `src/lib/plannerPeriods.ts`
+- Compile fixes in planner components and `src/components/Planner.tsx`
 
-**Estimated scope:** Medium
+**Estimated scope:** Large, split into two commits if needed
 
-## Task 2: Backup and design tokens
+### Task 2: Goal form version 2
 
-**Description:** Add `optima-planner` to backup export/import and planner purple accent tokens.
+**Description:** Add level, period, parent, date, reason, metric, progress source, priority, and status fields to the goal modal with validation.
 
 **Acceptance criteria:**
-- [x] Export includes `optima-planner`
-- [x] Import validates planner data as an object
-- [x] Purple accent variables work in light and dark themes
+- [ ] Goal form supports five levels and matching period selectors
+- [ ] Parent selector groups goals by period and lists only non-archived goals one level above in the same year
+- [ ] Editing excludes the goal itself and its descendants from parent options
+- [ ] Start and end dates default to period range and update when period changes unless manually edited
+- [ ] Reason field saves and loads
+- [ ] Metric fields save target value, current value, and unit
+- [ ] Progress source offers manual, milestones, metric, and children
+- [ ] Children source is disabled with a hint when the goal has no child goals
+- [ ] Manual progress slider appears only when source is manual
+- [ ] Validation blocks empty title, missing category, invalid period, end date before start date, metric source without positive target, negative metric current value, and invalid parent
+- [ ] Editing preserves milestones, updates, archive state, and id
+- [ ] Add child action prefills next level, parent, and a period inside the parent period
 
 **Verification:**
-- [x] TypeScript
-- [x] Build
+- [ ] Browser create and edit flows for all five levels
+- [ ] Invalid form inputs show inline errors
+- [ ] Reload keeps saved fields
 
 **Dependencies:** Task 1
 
 **Files likely touched:**
-- `src/components/Pomodoro.tsx`
-- `src/app/globals.css`
-
-**Estimated scope:** Small
-
-## Task 3: Planner shell
-
-**Description:** Add Planner to main navigation and build the planner shell with desktop sidebar, mobile tabs, state, and task sync.
-
-**Acceptance criteria:**
-- [x] Main nav includes Planner
-- [x] Shell switches Dashboard, Annual Goals, Categories
-- [x] Planner data loads and saves
-- [x] Existing tasks reload on task-change events
-- [x] No unbuilt module links
-
-**Verification:**
-- [x] Browser navigation
-- [x] No overflow at 320/390/1280
-
-**Dependencies:** Tasks 1-2
-
-**Files likely touched:**
-- `src/app/page.tsx`
+- `src/components/planner/GoalFormModal.tsx`
 - `src/components/Planner.tsx`
 
-**Estimated scope:** Medium
+**Estimated scope:** Large
 
-## Task 4: Annual goals and categories views
+### Task 3: Goal card, goal detail, progress updates, children, and archive
 
-**Description:** Build reusable goal cards, goals view with search/filter/sort, and category cards with average progress.
+**Description:** Show version 2 goal data, child links, progress updates, health, archive, and restore actions.
 
 **Acceptance criteria:**
-- [x] Goal cards show category, status, priority, deadline, progress, milestones, alignment
-- [x] Search, category filter, status filter, and sort work
-- [x] Category cards show goal count and average progress
-- [x] Category view opens filtered goals
+- [ ] Goal cards show level and period, falling-behind badge, dates, target, progress source summary, parent context, child count, and child average progress
+- [ ] Goal detail shows title, level and period, category, priority, status, dates, reason, description, and target label
+- [ ] Goal detail shows parent breadcrumb with open action
+- [ ] Goal detail lists child goals with progress, health, and open actions
+- [ ] Add child action works from goal detail
+- [ ] Metric goals show current value, target value, and unit
+- [ ] Behind goals show actual and expected progress with text and icon
+- [ ] Milestones add, toggle complete, and delete as in Stage 1
+- [ ] Progress update form adapts to manual, metric, milestones, and children sources
+- [ ] Saving an update appends history with timestamp, body, progress snapshot, and metric value snapshot when relevant
+- [ ] Manual update changes manual progress; metric update changes current value
+- [ ] Updates list newest first and delete does not change current progress
+- [ ] Completed goals can be archived and archived goals can be restored
+- [ ] Archive action is unavailable for non-completed goals
+- [ ] Delete clears direct child parent links and task goal ids
+- [ ] Delete confirmation explains child unlink and task link cleanup
 
 **Verification:**
-- [x] Browser checks
+- [ ] Browser create goal chain, add manual and metric updates, toggle milestones, archive and restore, delete a parent with a child
+- [ ] Reload preserves updates, archive state, and unlinked children
+
+**Dependencies:** Tasks 1 and 2
+
+**Files likely touched:**
+- `src/components/planner/GoalCard.tsx`
+- `src/components/planner/GoalDetailModal.tsx`
+- `src/components/planner/PlannerGoalsView.tsx`
+- `src/components/Planner.tsx`
+
+**Estimated scope:** Large
+
+### Task 4: Keep Annual view, Categories, and Dashboard compatible
+
+**Description:** Adjust existing planner views to version 2 data while full Plan and Dashboard upgrades land in later PRs.
+
+**Acceptance criteria:**
+- [ ] Annual view lists active annual goals with new fields
+- [ ] Progress calls pass all goals for child rollup
+- [ ] Archived goals are excluded from existing lists, summaries, and category counts
+- [ ] Category delete still reassigns goals
+- [ ] Existing dashboard, task, journal, quick action, and alignment behavior still works
+
+**Verification:**
+- [ ] `./node_modules/.bin/tsc --noEmit`
+- [ ] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
+- [ ] Browser smoke on planner and existing app views
 
 **Dependencies:** Task 3
 
 **Files likely touched:**
 - `src/components/planner/PlannerGoalsView.tsx`
 - `src/components/planner/PlannerCategoriesView.tsx`
-- `src/components/planner/GoalCard.tsx`
+- `src/components/planner/PlannerDashboard.tsx`
+- `src/components/Planner.tsx`
 
 **Estimated scope:** Medium
 
-## Task 5: Goal and category CRUD modals
+### Checkpoint: PR 1
 
-**Description:** Add goal form, goal detail with milestones, notes and linked tasks, and category form with delete reassignment.
+- [ ] TypeScript and build pass
+- [ ] Version 1 data migrates without loss
+- [ ] Goal CRUD works with five levels, dates, metrics, updates, health, and archive
+- [ ] Existing Pomodoro, Calendar, Journal, and World flows still work
+- [ ] PR 1 opened for review
+
+## PR 2: Plan workspace and period views
+
+### Task 5: Plan workspace shell, cadence tabs, period navigation, filters, and archive view
+
+**Description:** Replace the annual-only goals view with a Plan workspace covering five cadences and periods.
 
 **Acceptance criteria:**
-- [x] Create, edit, delete goals with confirmation
-- [x] Milestones add/toggle/delete and drive progress
-- [x] Notes add/delete
-- [x] Existing tasks can be linked and unlinked
-- [x] Categories create/edit/delete with reassignment
-- [x] Reload preserves all changes
+- [ ] Planner sidebar shows Dashboard, Plan, Reviews, and Categories
+- [ ] Plan has Annual, Quarterly, Monthly, Weekly, and Today tabs
+- [ ] Each tab has previous, next, and current period actions, period label, date range, and goal count
+- [ ] Add goal uses the active level and period by default
+- [ ] Search, category filter, status filter, and sort work across tabs
+- [ ] Category filter set from Categories persists across tabs
+- [ ] Annual tab has Archive toggle with restore and delete actions
+- [ ] Archived goals never appear in normal lists
+- [ ] Empty state has Add goal action
+- [ ] Layout works at 320, 390, and 1280
+- [ ] No placeholder navigation items for unbuilt modules
 
 **Verification:**
-- [x] Browser CRUD flow
-- [x] localStorage checks
+- [ ] Browser tab and period navigation
+- [ ] Create and edit goals in each tab
+- [ ] Archive toggle shows and restores archived goals
+- [ ] Mobile overflow check
 
 **Dependencies:** Task 4
 
 **Files likely touched:**
-- `src/components/planner/GoalFormModal.tsx`
-- `src/components/planner/GoalDetailModal.tsx`
-- `src/components/planner/CategoryFormModal.tsx`
+- `src/components/planner/PlannerPlanView.tsx`
+- `src/components/Planner.tsx`
+- `src/components/planner/GoalCard.tsx`
+- Remove `src/components/planner/PlannerGoalsView.tsx`
 
-**Estimated scope:** Large, split modals
+**Estimated scope:** Large
 
-## Checkpoint: Goals and categories
+### Task 6: Period task panels and quick task integration
 
-- [x] Goal and category CRUD works
-- [x] Reload keeps data
-- [x] Task alignment persists
-
-## Task 6: Dashboard and quick actions
-
-**Description:** Build dashboard with real goal, task and journal data, plus quick task modal and navigation actions.
+**Description:** Show tasks for month, week, and today and allow adding tasks with date and optional goal link.
 
 **Acceptance criteria:**
-- [x] Welcome and current date
-- [x] Goal summary and progress ring
-- [x] Status and category progress bars
-- [x] Active goals and deadlines
-- [x] Today's priorities and upcoming tasks from `optima-tasks`
-- [x] Recent journal entries from `optima-journal`
-- [x] Quick add task with optional goal link
-- [x] Goal alignment summary
-- [x] Quick actions open Add goal, Add task, Journal, Calendar, Pomodoro
+- [ ] Monthly tab shows tasks scheduled in the month grouped by date
+- [ ] Weekly tab shows tasks grouped Monday to Sunday with add task action per day
+- [ ] Today tab shows incomplete undated tasks and tasks scheduled for the selected date, with completed tasks grouped below
+- [ ] Task rows show completion state and linked goal names
+- [ ] Quick task modal accepts default date and optional default goal id
+- [ ] Quick task modal lists active non-archived goals grouped by level
+- [ ] Saving writes a full task record to `optima-tasks` and notifies other views
+- [ ] Today tab has a link to Journal
+- [ ] No second task store is added
 
 **Verification:**
-- [x] Browser dashboard with seeded data
-- [x] Task appears in local task store
+- [ ] Add tasks from Monthly, Weekly, and Today
+- [ ] Inspect `optima-tasks`
+- [ ] Confirm new task appears in Pomodoro and Calendar after task-change event
+- [ ] Reload persists tasks and links
 
 **Dependencies:** Task 5
 
 **Files likely touched:**
-- `src/components/planner/PlannerDashboard.tsx`
+- `src/components/planner/PlannerPeriodTasks.tsx`
 - `src/components/planner/QuickTaskModal.tsx`
+- `src/components/planner/PlannerPlanView.tsx`
+- `src/components/Planner.tsx`
+
+**Estimated scope:** Large
+
+### Task 7: Cascade navigation and child goal creation in Plan
+
+**Description:** Complete parent and child navigation and child goal creation across Plan views.
+
+**Acceptance criteria:**
+- [ ] Goal cards and detail show parent breadcrumb and child summaries
+- [ ] Add child goal prefills next level, parent, and period inside parent period
+- [ ] Child goal links open detail
+- [ ] Child progress source averages direct children including archived completed children
+- [ ] Goals created from child actions appear in the correct Plan tab and period
+- [ ] Annual to daily German goal example works end to end
+
+**Verification:**
+- [ ] Browser walkthrough of the German goal chain
+- [ ] Child rollup progress updates when child progress changes
+- [ ] Parent navigation opens linked goals
+
+**Dependencies:** Tasks 5 and 6
+
+**Files likely touched:**
+- `src/components/planner/GoalCard.tsx`
+- `src/components/planner/GoalDetailModal.tsx`
+- `src/components/planner/PlannerPlanView.tsx`
+- `src/components/Planner.tsx`
 
 **Estimated scope:** Medium
 
-## Task 7: Documentation and verification
+### Checkpoint: PR 2
 
-**Description:** Update README, finish plan/todo, and run browser checks.
+- [ ] Plan tabs and period navigation work for all five levels
+- [ ] Goal cascade is visible and editable from year to day
+- [ ] Monthly, weekly, and today task lists work and stay in sync with `optima-tasks`
+- [ ] Mobile layouts pass at 320, 390, and 1280
+- [ ] PR 2 opened for review
+
+## PR 3: Reviews
+
+### Task 8: Review snapshot and auto-draft helpers
+
+**Description:** Add pure helpers for review snapshots, daily Journal context, and auto-draft generation.
 
 **Acceptance criteria:**
-- [x] README documents planner and local-first boundary
-- [x] Spec/plan/todo match implementation
-- [x] Browser checks pass at 320/390/1280
-- [x] No hydration or console errors
-- [x] Existing flows still work
+- [ ] Review goals include goals whose period lies fully inside the review period
+- [ ] Archived completed goals are included and marked archived
+- [ ] Tasks in review period use `scheduledDate` within range
+- [ ] Goal updates in period use update creation date within range
+- [ ] Snapshot returns goal count, completed count, average progress, falling-behind goals, overdue milestones, and latest updates
+- [ ] Daily snapshot returns journal mood and excerpt when the entry exists
+- [ ] Draft wins list completed goals and tasks capped at five
+- [ ] Draft blockers list falling-behind goals with actual and expected progress and overdue milestones capped at five
+- [ ] Draft lessons field is empty
+- [ ] Draft next priorities list incomplete goals from period and goals from next period at same level capped at five
+- [ ] Saved reviews normalize by cadence, valid period key, dates, text, timestamps, and unique cadence plus period key
 
 **Verification:**
-- [x] TypeScript
-- [x] Build
-- [x] Browser script
+- [ ] `./node_modules/.bin/tsc --noEmit`
+- [ ] Browser seeded data checks through Reviews view in Task 9
 
-**Dependencies:** Task 6
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/lib/plannerReviews.ts`
+- `src/lib/plannerPeriods.ts` only if review helpers need adjustments
+
+**Estimated scope:** Medium
+
+### Task 9: Reviews workspace and persistence
+
+**Description:** Build the Reviews workspace with five cadences, live snapshots, editable auto-drafts, saved history, and Journal link.
+
+**Acceptance criteria:**
+- [ ] Planner sidebar includes Reviews
+- [ ] Reviews has Daily, Weekly, Monthly, Quarterly, and Yearly tabs
+- [ ] Each tab has matching period navigation with previous, next, and current period actions
+- [ ] Live snapshot shows goals, progress, falling-behind goals, updates, and tasks
+- [ ] Daily review shows Journal morning mood, evening mood, excerpt, and Open Journal action
+- [ ] Unsaved period shows auto-draft in editable Wins, Blockers, Lessons, Next priorities, and Notes fields
+- [ ] Saved review loads instead of draft when returning to period
+- [ ] Save creates or updates one review per cadence and period key
+- [ ] Saved indicator appears in period navigator
+- [ ] Saved review history lists periods newest first and opens selected period
+- [ ] Reload preserves saved reviews
+- [ ] Backup export and import restore goals and reviews
+- [ ] Layout works at 320, 390, and 1280
+
+**Verification:**
+- [ ] Browser save and edit reviews for all five cadences
+- [ ] Reload and open a past review from history
+- [ ] Test daily Journal snapshot and link
+- [ ] Export backup, clear data, import backup, verify reviews and goals
+- [ ] Mobile overflow check
+
+**Dependencies:** Tasks 5, 7, and 8
+
+**Files likely touched:**
+- `src/components/planner/PlannerReviewsView.tsx`
+- `src/components/Planner.tsx`
+- `src/app/globals.css` only if a new token is needed
+
+**Estimated scope:** Large
+
+### Checkpoint: PR 3
+
+- [ ] Reviews for all five cadences auto-draft, save, edit, and reload
+- [ ] Daily review links to Journal and shows the day's entry
+- [ ] Backup round trip keeps version 2 goals and reviews
+- [ ] Mobile layouts pass at 320, 390, and 1280
+- [ ] PR 3 opened for review
+
+## PR 4: Dashboard, categories, documentation
+
+### Task 10: Dashboard cascade snapshot and falling-behind alerts
+
+**Description:** Update dashboard summaries and add current-period cascade cards and falling-behind section.
+
+**Acceptance criteria:**
+- [ ] Goal summary, progress ring, status breakdown, and category bars use active non-archived goals across all levels
+- [ ] Active goal list shows level badges and parent context
+- [ ] Active goal list sorts falling-behind goals first then nearest end date
+- [ ] Deadlines and milestones include active goals across levels
+- [ ] Current quarter, month, week, and today cards show period label, goal count, average progress, and today's task completion
+- [ ] Period cards open matching Plan tab and period
+- [ ] Falling-behind section lists active behind goals sorted by gap with actual and expected progress
+- [ ] Falling-behind rows open goal detail
+- [ ] Falling-behind section is hidden when no goals are behind
+- [ ] Archived goals are excluded from active dashboard summaries and alerts
+- [ ] Today's priorities, upcoming tasks, journal entries, alignment summary, and quick actions still work
+
+**Verification:**
+- [ ] Browser checks with seeded data across levels
+- [ ] Force a past end date to confirm falling-behind alert and clearing when completed or paused
+- [ ] Period card click-through opens correct Plan tab and period
+- [ ] Mobile layouts pass at 320, 390, and 1280
+
+**Dependencies:** Tasks 5, 7, and 9
+
+**Files likely touched:**
+- `src/components/planner/PlannerDashboard.tsx`
+- `src/components/Planner.tsx`
+
+**Estimated scope:** Medium
+
+### Task 11: Categories across goal levels
+
+**Description:** Update category counts, view goals action, and delete reassignment for all goal levels.
+
+**Acceptance criteria:**
+- [ ] Category cards count active non-archived goals across all levels
+- [ ] Category cards average progress across those goals
+- [ ] View Goals opens Plan with category filter set on current or Annual tab
+- [ ] Category filter persists while switching Plan tabs
+- [ ] Deleting category moves goals at every level to fallback category
+- [ ] Archived goals excluded from counts
+
+**Verification:**
+- [ ] Browser create goals at multiple levels in one category
+- [ ] Open category view and switch Plan tabs
+- [ ] Delete category and check reassignment
+
+**Dependencies:** Task 10
+
+**Files likely touched:**
+- `src/components/planner/PlannerCategoriesView.tsx`
+- `src/components/planner/PlannerPlanView.tsx`
+- `src/components/Planner.tsx`
+
+**Estimated scope:** Small
+
+### Task 12: Documentation and full verification
+
+**Description:** Update README and spec artifacts and run the complete verification checklist.
+
+**Acceptance criteria:**
+- [ ] README documents goal cascade, dates, targets, progress sources, updates, health, archive, Plan tabs, reviews from daily to yearly, and local-first storage
+- [ ] Spec, plan, and todo match implementation
+- [ ] Version 1 migration check passes
+- [ ] Goal chain scenario passes from annual to today
+- [ ] Progress source and progress update scenarios pass
+- [ ] Falling-behind and archive scenarios pass
+- [ ] Task creation and sync scenarios pass
+- [ ] All five review cadences pass
+- [ ] Backup round trip passes
+- [ ] Existing app views have no regressions
+- [ ] Layout passes at 320, 390, and 1280 in light and dark themes
+- [ ] No new lint errors in new or modified files
+
+**Verification:**
+- [ ] `./node_modules/.bin/tsc --noEmit`
+- [ ] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
+- [ ] `npm run lint` baseline comparison
+- [ ] Full browser checklist
+
+**Dependencies:** Tasks 10 and 11
 
 **Files likely touched:**
 - `README.md`
+- `SPEC-planner-goal-cascade.md`
 - `tasks/plan.md`
 - `tasks/todo.md`
 
 **Estimated scope:** Small
 
-## Checkpoint: Complete
+### Checkpoint: Complete
 
-- [x] All Stage 1 success criteria met
-- [x] PR opened for review
-- [x] No merge or deploy
+- [ ] All success criteria in `SPEC-planner-goal-cascade.md` met
+- [ ] All four PRs opened in order and merged after review
+- [ ] Existing flows unaffected
+- [ ] No deploy attempted from a branch
