@@ -294,7 +294,7 @@ Formatting and date math use UTC date-only values, matching `dayKey` and `format
 - Before `startDate`: 0.
 - After `endDate`: 100.
 - Between dates: elapsed whole days divided by total whole days, rounded, clamped to 0 to 100.
-- If the dates are equal, returns 100 on or after the end date.
+- If the dates are equal, returns 0 on that date and 100 after it, so a single-day goal is not marked behind at the start of its day.
 
 `goalHealth(goal, goals, today)` returns `done`, `inactive`, `on-track`, or `behind`:
 

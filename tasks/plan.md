@@ -70,21 +70,21 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Phase 2: Plan workspace and period views
 
-- [ ] Task 5: Build Plan workspace with cadence tabs, period navigation, filters, and archive view
+- [x] Task 5: Build Plan workspace with cadence tabs, period navigation, filters, and archive view
   - Acceptance: Planner sidebar shows Dashboard, Plan, Reviews, and Categories; Plan has Annual, Quarterly, Monthly, Weekly, and Today tabs; each tab has a period navigator with previous, next, and current period action, date range, and goal count; goal CRUD works per tab with matching level and period defaults; shared search, category and status filters, and sort work; category filter set from Categories persists across tabs; Annual tab has Archive toggle showing archived goals with restore and delete; empty states include Add goal; layout works at 320, 390, and 1280.
   - Verify: browser tab and period navigation, create and edit goals in each tab, archive toggle, mobile overflow check.
   - Files: `src/components/planner/PlannerPlanView.tsx` (new, replaces `PlannerGoalsView.tsx`), `src/components/Planner.tsx`, `src/components/planner/GoalCard.tsx`, remove `src/components/planner/PlannerGoalsView.tsx`.
   - Size: Large.
   - Depends on: Task 4.
 
-- [ ] Task 6: Build period task panels and quick task integration
+- [x] Task 6: Build period task panels and quick task integration
   - Acceptance: Monthly tab shows tasks scheduled in the month grouped by date; Weekly tab shows tasks grouped Monday to Sunday with add task per day; Today tab shows incomplete undated tasks and tasks scheduled for the selected date with completed tasks grouped below; task rows show completion state and linked goal names; quick task modal accepts default date and optional default goal, lists active non-archived goals grouped by level, writes full task records to `optima-tasks` through the existing save helper, and notifies other views; Today has a link to Journal.
   - Verify: add tasks from Monthly, Weekly, and Today; inspect `optima-tasks`; confirm task appears in Pomodoro and Calendar after task-change event; reload persists.
   - Files: `src/components/planner/PlannerPeriodTasks.tsx` (new), `src/components/planner/QuickTaskModal.tsx`, `src/components/planner/PlannerPlanView.tsx`, `src/components/Planner.tsx`.
   - Size: Large.
   - Depends on: Task 5.
 
-- [ ] Task 7: Complete cascade navigation and child goal creation in Plan
+- [x] Task 7: Complete cascade navigation and child goal creation in Plan
   - Acceptance: goal cards and detail show parent breadcrumb and child goal summaries; Add child goal prefills next level, parent, and period inside parent period; child goal links open detail; child progress rollup source shows average of direct children including archived completed children; Plan tabs reflect goals created from child actions; creating the full annual to daily German example works end to end.
   - Verify: browser walkthrough of the German goal chain, child progress rollup, parent navigation, and period view updates.
   - Files: `src/components/planner/GoalCard.tsx`, `src/components/planner/GoalDetailModal.tsx`, `src/components/planner/PlannerPlanView.tsx`, `src/components/Planner.tsx`.
@@ -93,10 +93,10 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Checkpoint: PR 2
 
-- [ ] Plan tabs and period navigation work for all five levels
-- [ ] Goal cascade is visible and editable from year to day
-- [ ] Monthly, weekly, and today task lists work and stay in sync with `optima-tasks`
-- [ ] Mobile layouts pass at 320, 390, and 1280
+- [x] Plan tabs and period navigation work for all five levels
+- [x] Goal cascade is visible and editable from year to day
+- [x] Monthly, weekly, and today task lists work and stay in sync with `optima-tasks`
+- [x] Mobile layouts pass at 320, 390, and 1280
 
 ### Phase 3: Reviews
 

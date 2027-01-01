@@ -146,23 +146,23 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Replace the annual-only goals view with a Plan workspace covering five cadences and periods.
 
 **Acceptance criteria:**
-- [ ] Planner sidebar shows Dashboard, Plan, Reviews, and Categories
-- [ ] Plan has Annual, Quarterly, Monthly, Weekly, and Today tabs
-- [ ] Each tab has previous, next, and current period actions, period label, date range, and goal count
-- [ ] Add goal uses the active level and period by default
-- [ ] Search, category filter, status filter, and sort work across tabs
-- [ ] Category filter set from Categories persists across tabs
-- [ ] Annual tab has Archive toggle with restore and delete actions
-- [ ] Archived goals never appear in normal lists
-- [ ] Empty state has Add goal action
-- [ ] Layout works at 320, 390, and 1280
-- [ ] No placeholder navigation items for unbuilt modules
+- [x] Planner sidebar shows Dashboard, Plan, Reviews, and Categories
+- [x] Plan has Annual, Quarterly, Monthly, Weekly, and Today tabs
+- [x] Each tab has previous, next, and current period actions, period label, date range, and goal count
+- [x] Add goal uses the active level and period by default
+- [x] Search, category filter, status filter, and sort work across tabs
+- [x] Category filter set from Categories persists across tabs
+- [x] Annual tab has Archive toggle with restore and delete actions
+- [x] Archived goals never appear in normal lists
+- [x] Empty state has Add goal action
+- [x] Layout works at 320, 390, and 1280
+- [x] No placeholder navigation items for unbuilt modules
 
 **Verification:**
-- [ ] Browser tab and period navigation
-- [ ] Create and edit goals in each tab
-- [ ] Archive toggle shows and restores archived goals
-- [ ] Mobile overflow check
+- [x] Browser tab and period navigation
+- [x] Create and edit goals in each tab
+- [x] Archive toggle shows and restores archived goals
+- [x] Mobile overflow check
 
 **Dependencies:** Task 4
 
@@ -179,21 +179,21 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Show tasks for month, week, and today and allow adding tasks with date and optional goal link.
 
 **Acceptance criteria:**
-- [ ] Monthly tab shows tasks scheduled in the month grouped by date
-- [ ] Weekly tab shows tasks grouped Monday to Sunday with add task action per day
-- [ ] Today tab shows incomplete undated tasks and tasks scheduled for the selected date, with completed tasks grouped below
-- [ ] Task rows show completion state and linked goal names
-- [ ] Quick task modal accepts default date and optional default goal id
-- [ ] Quick task modal lists active non-archived goals grouped by level
-- [ ] Saving writes a full task record to `optima-tasks` and notifies other views
-- [ ] Today tab has a link to Journal
-- [ ] No second task store is added
+- [x] Monthly tab shows tasks scheduled in the month grouped by date
+- [x] Weekly tab shows tasks grouped Monday to Sunday with add task action per day
+- [x] Today tab shows incomplete undated tasks and tasks scheduled for the selected date, with completed tasks grouped below
+- [x] Task rows show completion state and linked goal names
+- [x] Quick task modal accepts default date and optional default goal id
+- [x] Quick task modal lists active non-archived goals grouped by level
+- [x] Saving writes a full task record to `optima-tasks` and notifies other views
+- [x] Today tab has a link to Journal
+- [x] No second task store is added
 
 **Verification:**
-- [ ] Add tasks from Monthly, Weekly, and Today
-- [ ] Inspect `optima-tasks`
-- [ ] Confirm new task appears in Pomodoro and Calendar after task-change event
-- [ ] Reload persists tasks and links
+- [x] Add tasks from Monthly, Weekly, and Today
+- [x] Inspect `optima-tasks`
+- [x] Confirm new task appears in Pomodoro and Calendar after task-change event
+- [x] Reload persists tasks and links
 
 **Dependencies:** Task 5
 
@@ -210,17 +210,17 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Complete parent and child navigation and child goal creation across Plan views.
 
 **Acceptance criteria:**
-- [ ] Goal cards and detail show parent breadcrumb and child summaries
-- [ ] Add child goal prefills next level, parent, and period inside parent period
-- [ ] Child goal links open detail
-- [ ] Child progress source averages direct children including archived completed children
-- [ ] Goals created from child actions appear in the correct Plan tab and period
-- [ ] Annual to daily German goal example works end to end
+- [x] Goal cards and detail show parent breadcrumb and child summaries
+- [x] Add child goal prefills next level, parent, and period inside parent period
+- [x] Child goal links open detail
+- [x] Child progress source averages direct children including archived completed children
+- [x] Goals created from child actions appear in the correct Plan tab and period
+- [x] Annual to daily German goal example works end to end
 
 **Verification:**
-- [ ] Browser walkthrough of the German goal chain
-- [ ] Child rollup progress updates when child progress changes
-- [ ] Parent navigation opens linked goals
+- [x] Browser walkthrough of the German goal chain
+- [x] Child rollup progress updates when child progress changes
+- [x] Parent navigation opens linked goals
 
 **Dependencies:** Tasks 5 and 6
 
@@ -234,11 +234,11 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 
 ### Checkpoint: PR 2
 
-- [ ] Plan tabs and period navigation work for all five levels
-- [ ] Goal cascade is visible and editable from year to day
-- [ ] Monthly, weekly, and today task lists work and stay in sync with `optima-tasks`
-- [ ] Mobile layouts pass at 320, 390, and 1280
-- [ ] PR 2 opened for review
+- [x] Plan tabs and period navigation work for all five levels
+- [x] Goal cascade is visible and editable from year to day
+- [x] Monthly, weekly, and today task lists work and stay in sync with `optima-tasks`
+- [x] Mobile layouts pass at 320, 390, and 1280
+- [x] PR 2 opened for review
 
 ## PR 3: Reviews
 
