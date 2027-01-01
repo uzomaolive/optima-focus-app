@@ -18,6 +18,8 @@ export default function PlannerCategoriesView({
   onDeleteCategory: (category: PlannerCategory) => void;
   onViewGoals: (categoryId: string) => void;
 }) {
+  const activeGoalList = data.goals.filter((goal) => !goal.archivedAt);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -44,10 +46,13 @@ export default function PlannerCategoriesView({
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data.categories.map((category) => {
-          const goals = data.goals.filter((goal) => goal.categoryId === category.id);
+          const goals = activeGoalList.filter((goal) => goal.categoryId === category.id);
           const average =
             goals.length > 0
-              ? Math.round(goals.reduce((total, goal) => total + goalProgress(goal), 0) / goals.length)
+              ? Math.round(
+                  goals.reduce((total, goal) => total + goalProgress(goal, data.goals), 0) /
+                    goals.length,
+                )
               : 0;
           const completed = goals.filter((goal) => goal.status === 'completed').length;
           const milestones = goals.reduce((total, goal) => total + goal.milestones.length, 0);
