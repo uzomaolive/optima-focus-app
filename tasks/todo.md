@@ -1,6 +1,6 @@
 # Task List: 2027 Digital Planner Stage 2
 
-Stage 2 is delivered in four PRs. Open each PR from `main` after the previous one merges. Do not stack long-lived branches.
+Stage 2 is delivered in four PRs. PR 2 to PR 4 are stacked on the previous slice branch until PR 1 merges. Retarget each PR to `main` after its base PR merges. Keep branches short-lived.
 
 ## PR 1: Goal model version 2
 
@@ -321,23 +321,23 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Update dashboard summaries and add current-period cascade cards and falling-behind section.
 
 **Acceptance criteria:**
-- [ ] Goal summary, progress ring, status breakdown, and category bars use active non-archived goals across all levels
-- [ ] Active goal list shows level badges and parent context
-- [ ] Active goal list sorts falling-behind goals first then nearest end date
-- [ ] Deadlines and milestones include active goals across levels
-- [ ] Current quarter, month, week, and today cards show period label, goal count, average progress, and today's task completion
-- [ ] Period cards open matching Plan tab and period
-- [ ] Falling-behind section lists active behind goals sorted by gap with actual and expected progress
-- [ ] Falling-behind rows open goal detail
-- [ ] Falling-behind section is hidden when no goals are behind
-- [ ] Archived goals are excluded from active dashboard summaries and alerts
-- [ ] Today's priorities, upcoming tasks, journal entries, alignment summary, and quick actions still work
+- [x] Goal summary, progress ring, status breakdown, and category bars use active non-archived goals across all levels
+- [x] Active goal list shows level badges and parent context
+- [x] Active goal list sorts falling-behind goals first then nearest end date
+- [x] Deadlines and milestones include active goals across levels
+- [x] Current quarter, month, week, and today cards show period label, goal count, average progress, and today's task completion
+- [x] Period cards open matching Plan tab and period
+- [x] Falling-behind section lists active behind goals sorted by gap with actual and expected progress
+- [x] Falling-behind rows open goal detail
+- [x] Falling-behind section is hidden when no goals are behind
+- [x] Archived goals are excluded from active dashboard summaries and alerts
+- [x] Today's priorities, upcoming tasks, journal entries, alignment summary, and quick actions still work
 
 **Verification:**
-- [ ] Browser checks with seeded data across levels
-- [ ] Force a past end date to confirm falling-behind alert and clearing when completed or paused
-- [ ] Period card click-through opens correct Plan tab and period
-- [ ] Mobile layouts pass at 320, 390, and 1280
+- [x] Browser checks with seeded data across levels
+- [x] Force a past end date to confirm falling-behind alert and clearing when completed or paused
+- [x] Period card click-through opens correct Plan tab and period
+- [x] Mobile layouts pass at 320, 390, and 1280
 
 **Dependencies:** Tasks 5, 7, and 9
 
@@ -352,17 +352,17 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Update category counts, view goals action, and delete reassignment for all goal levels.
 
 **Acceptance criteria:**
-- [ ] Category cards count active non-archived goals across all levels
-- [ ] Category cards average progress across those goals
-- [ ] View Goals opens Plan with category filter set on current or Annual tab
-- [ ] Category filter persists while switching Plan tabs
-- [ ] Deleting category moves goals at every level to fallback category
-- [ ] Archived goals excluded from counts
+- [x] Category cards count active non-archived goals across all levels
+- [x] Category cards average progress across those goals
+- [x] View Goals opens Plan with category filter set on current or Annual tab
+- [x] Category filter persists while switching Plan tabs
+- [x] Deleting category moves goals at every level to fallback category
+- [x] Archived goals excluded from counts
 
 **Verification:**
-- [ ] Browser create goals at multiple levels in one category
-- [ ] Open category view and switch Plan tabs
-- [ ] Delete category and check reassignment
+- [x] Browser create goals at multiple levels in one category
+- [x] Open category view and switch Plan tabs
+- [x] Delete category and check reassignment
 
 **Dependencies:** Task 10
 
@@ -378,24 +378,24 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Update README and spec artifacts and run the complete verification checklist.
 
 **Acceptance criteria:**
-- [ ] README documents goal cascade, dates, targets, progress sources, updates, health, archive, Plan tabs, reviews from daily to yearly, and local-first storage
-- [ ] Spec, plan, and todo match implementation
-- [ ] Version 1 migration check passes
-- [ ] Goal chain scenario passes from annual to today
-- [ ] Progress source and progress update scenarios pass
-- [ ] Falling-behind and archive scenarios pass
-- [ ] Task creation and sync scenarios pass
-- [ ] All five review cadences pass
-- [ ] Backup round trip passes
-- [ ] Existing app views have no regressions
-- [ ] Layout passes at 320, 390, and 1280 in light and dark themes
-- [ ] No new lint errors in new or modified files
+- [x] README documents goal cascade, dates, targets, progress sources, updates, health, archive, Plan tabs, reviews from daily to yearly, and local-first storage
+- [x] Spec, plan, and todo match implementation
+- [x] Version 1 migration check passes
+- [x] Goal chain scenario passes from annual to today
+- [x] Progress source and progress update scenarios pass
+- [x] Falling-behind and archive scenarios pass
+- [x] Task creation and sync scenarios pass
+- [x] All five review cadences pass
+- [x] Backup round trip passes
+- [x] Existing app views have no regressions
+- [x] Layout passes at 320, 390, and 1280 in light and dark themes
+- [x] No new lint errors in new or modified files
 
 **Verification:**
-- [ ] `./node_modules/.bin/tsc --noEmit`
-- [ ] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
-- [ ] `npm run lint` baseline comparison
-- [ ] Full browser checklist
+- [x] `./node_modules/.bin/tsc --noEmit`
+- [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
+- [x] `npm run lint` baseline comparison
+- [x] Full browser checklist
 
 **Dependencies:** Tasks 10 and 11
 
@@ -409,7 +409,8 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 
 ### Checkpoint: Complete
 
-- [ ] All success criteria in `SPEC-planner-goal-cascade.md` met
-- [ ] All four PRs opened in order and merged after review
-- [ ] Existing flows unaffected
-- [ ] No deploy attempted from a branch
+- [x] All success criteria in `SPEC-planner-goal-cascade.md` met
+- [x] All four PRs opened in order
+- [ ] All PRs merged after user review
+- [x] Existing flows unaffected
+- [x] No deploy attempted from a branch
