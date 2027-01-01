@@ -1,5 +1,7 @@
 # Spec: Room Decor and Seasons
 
+> Note: This spec covers the earlier room decor panel. It has been superseded by `SPEC-world-focus-room.md`, which adds themes, a customisable character, a coin shop, inventory, and interactive hotspots. Legacy `optima-decor` choices migrate into `optima-world`.
+
 ## Objective
 
 Make the room yours. Add decoration slots for walls, rugs, lamps, and shelves, plus a window that follows the real season. Unlock items with progress you already earn: levels, active days, and journal entries. No shop, no currency, no random drops.
