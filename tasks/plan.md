@@ -33,28 +33,28 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Phase 1: Goal model version 2 and lifecycle
 
-- [ ] Task 1: Extend planner data model, migration, and period and health helpers
+- [x] Task 1: Extend planner data model, migration, and period and health helpers
   - Acceptance: `PlannerData` version 2 includes `reviews`; goals include `startDate`, `endDate`, `reason`, `metric`, `progressSource`, `updates`, and `archivedAt`; version 1 goals migrate with notes to updates and deadline to end date; parent links are validated against missing parents, level, year, and cycles; period helpers cover annual through daily with ISO weeks Monday to Sunday; `goalProgress`, `expectedProgress`, `goalHealth`, active and archived filters, and parent and child helpers work; existing callers compile with the new progress signature and field names.
   - Verify: `./node_modules/.bin/tsc --noEmit`; seed version 1 data in localStorage, open Planner, edit one goal, confirm storage is version 2 with goals intact and notes as updates.
   - Files: `src/lib/planner.ts`, `src/lib/plannerPeriods.ts`, compile fixes in `src/components/planner/*` and `src/components/Planner.tsx`.
   - Size: Large, split data model and period helpers into two commits if needed.
   - Depends on: none.
 
-- [ ] Task 2: Build goal form version 2
+- [x] Task 2: Build goal form version 2
   - Acceptance: goal form supports level, matching period selector, optional parent selector grouped by period and limited to one level above, start and end dates, reason, target label, metric target value and unit, current metric value, progress source with children disabled when no child goals exist, priority, status, and manual progress when source is manual; validation blocks empty title, invalid dates, metric source without positive target, and invalid parent; editing preserves milestones, updates, archive state, and id; opening from Add child prefills next level, parent, and period inside the parent period.
   - Verify: browser create and edit flows for all levels; invalid inputs show inline errors; reload persists.
   - Files: `src/components/planner/GoalFormModal.tsx`, `src/components/Planner.tsx`.
   - Size: Large.
   - Depends on: Task 1.
 
-- [ ] Task 3: Update goal card, goal detail, progress updates, child links, and archive
+- [x] Task 3: Update goal card, goal detail, progress updates, child links, and archive
   - Acceptance: goal cards show level and period, falling-behind badge, dates, target, progress source summary, parent context, child count and average progress; goal detail shows parent breadcrumb, child goals with open and add actions, metric current and target values, healthy or falling-behind status with actual and expected progress, milestone behavior, and adaptive progress update form; saving an update appends timestamped history and updates manual progress or metric current value; updates can be deleted without changing progress; completed goals can be archived, archived goals can be restored, and delete confirmation explains child unlink and task link cleanup; deleting clears direct child parent links and task goal ids.
   - Verify: browser create chain, add manual and metric updates, toggle milestones, archive and restore, delete parent with child, reload after each flow.
   - Files: `src/components/planner/GoalCard.tsx`, `src/components/planner/GoalDetailModal.tsx`, `src/components/planner/PlannerGoalsView.tsx`, `src/components/Planner.tsx`.
   - Size: Large.
   - Depends on: Tasks 1 and 2.
 
-- [ ] Task 4: Keep Annual view, Categories, and Dashboard compatible with version 2 data
+- [x] Task 4: Keep Annual view, Categories, and Dashboard compatible with version 2 data
   - Acceptance: existing Annual view lists active annual goals with new fields; progress calculations pass all goals for child rollup; archived goals are excluded from existing lists, summaries, and category counts; categories delete still reassigns goals; Stage 1 dashboard, task, journal, and quick action behavior still works while full cascade dashboard waits for PR 4.
   - Verify: `tsc --noEmit`; `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`; browser smoke on existing planner flows and version 1 migration path.
   - Files: `src/components/planner/PlannerGoalsView.tsx`, `src/components/planner/PlannerCategoriesView.tsx`, `src/components/planner/PlannerDashboard.tsx`, `src/components/Planner.tsx`.
@@ -63,10 +63,10 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Checkpoint: PR 1
 
-- [ ] TypeScript and build pass
-- [ ] Version 1 planner data migrates without loss
-- [ ] Goal CRUD works with five levels, dates, metrics, updates, health, and archive
-- [ ] Existing Pomodoro, Calendar, Journal, and World flows still work
+- [x] TypeScript and build pass
+- [x] Version 1 planner data migrates without loss
+- [x] Goal CRUD works with five levels, dates, metrics, updates, health, and archive
+- [x] Existing Pomodoro, Calendar, Journal, and World flows still work
 
 ### Phase 2: Plan workspace and period views
 

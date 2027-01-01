@@ -9,25 +9,25 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Extend planner data to version 2, migrate version 1 records, add period utilities, and add progress, health, archive, parent, and child helpers.
 
 **Acceptance criteria:**
-- [ ] `PlannerData` version 2 stores categories, goals, and reviews
-- [ ] `GoalLevel` includes `annual`, `quarterly`, `monthly`, `weekly`, and `daily`
-- [ ] Goals store `startDate`, `endDate`, `reason`, `metric`, `progressSource`, `updates`, and `archivedAt`
-- [ ] Version 1 notes migrate to updates without progress snapshots
-- [ ] Version 1 deadline migrates to end date
-- [ ] Version 1 goals without a start date receive January 1 of their goal year
-- [ ] Invalid parent links are cleared for missing parent, wrong level, wrong year, or cycle
-- [ ] Invalid metric and empty milestone sources fall back to manual
-- [ ] `src/lib/plannerPeriods.ts` provides period keys, ranges, labels, year lists, shifting, next period, date containment, overlap, default period, and suggested parent
-- [ ] ISO weeks run Monday to Sunday
-- [ ] `goalProgress` supports manual, milestones, metric, and children sources
-- [ ] Child rollup includes direct children and archived completed children
-- [ ] `expectedProgress` and `goalHealth` follow the spec threshold of 15 percentage points and overdue end date
-- [ ] Active and archived filter helpers and parent and child helpers exist
-- [ ] Existing callers compile with the new fields and progress signature
+- [x] `PlannerData` version 2 stores categories, goals, and reviews
+- [x] `GoalLevel` includes `annual`, `quarterly`, `monthly`, `weekly`, and `daily`
+- [x] Goals store `startDate`, `endDate`, `reason`, `metric`, `progressSource`, `updates`, and `archivedAt`
+- [x] Version 1 notes migrate to updates without progress snapshots
+- [x] Version 1 deadline migrates to end date
+- [x] Version 1 goals without a start date receive January 1 of their goal year
+- [x] Invalid parent links are cleared for missing parent, wrong level, wrong year, or cycle
+- [x] Invalid metric and empty milestone sources fall back to manual
+- [x] `src/lib/plannerPeriods.ts` provides period keys, ranges, labels, year lists, shifting, next period, date containment, overlap, default period, and suggested parent
+- [x] ISO weeks run Monday to Sunday
+- [x] `goalProgress` supports manual, milestones, metric, and children sources
+- [x] Child rollup includes direct children and archived completed children
+- [x] `expectedProgress` and `goalHealth` follow the spec threshold of 15 percentage points and overdue end date
+- [x] Active and archived filter helpers and parent and child helpers exist
+- [x] Existing callers compile with the new fields and progress signature
 
 **Verification:**
-- [ ] `./node_modules/.bin/tsc --noEmit`
-- [ ] Seed version 1 data in localStorage, open Planner, edit a goal, and inspect saved version 2 data
+- [x] `./node_modules/.bin/tsc --noEmit`
+- [x] Seed version 1 data in localStorage, open Planner, edit a goal, and inspect saved version 2 data
 
 **Dependencies:** None
 
@@ -43,23 +43,23 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Add level, period, parent, date, reason, metric, progress source, priority, and status fields to the goal modal with validation.
 
 **Acceptance criteria:**
-- [ ] Goal form supports five levels and matching period selectors
-- [ ] Parent selector groups goals by period and lists only non-archived goals one level above in the same year
-- [ ] Editing excludes the goal itself and its descendants from parent options
-- [ ] Start and end dates default to period range and update when period changes unless manually edited
-- [ ] Reason field saves and loads
-- [ ] Metric fields save target value, current value, and unit
-- [ ] Progress source offers manual, milestones, metric, and children
-- [ ] Children source is disabled with a hint when the goal has no child goals
-- [ ] Manual progress slider appears only when source is manual
-- [ ] Validation blocks empty title, missing category, invalid period, end date before start date, metric source without positive target, negative metric current value, and invalid parent
-- [ ] Editing preserves milestones, updates, archive state, and id
-- [ ] Add child action prefills next level, parent, and a period inside the parent period
+- [x] Goal form supports five levels and matching period selectors
+- [x] Parent selector groups goals by period and lists only non-archived goals one level above in the same year
+- [x] Editing excludes the goal itself and its descendants from parent options
+- [x] Start and end dates default to period range and update when period changes unless manually edited
+- [x] Reason field saves and loads
+- [x] Metric fields save target value, current value, and unit
+- [x] Progress source offers manual, milestones, metric, and children
+- [x] Children source is disabled with a hint when the goal has no child goals
+- [x] Manual progress slider appears only when source is manual
+- [x] Validation blocks empty title, missing category, invalid period, end date before start date, metric source without positive target, negative metric current value, and invalid parent
+- [x] Editing preserves milestones, updates, archive state, and id
+- [x] Add child action prefills next level, parent, and a period inside the parent period
 
 **Verification:**
-- [ ] Browser create and edit flows for all five levels
-- [ ] Invalid form inputs show inline errors
-- [ ] Reload keeps saved fields
+- [x] Browser create and edit flows for all five levels
+- [x] Invalid form inputs show inline errors
+- [x] Reload keeps saved fields
 
 **Dependencies:** Task 1
 
@@ -74,26 +74,26 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Show version 2 goal data, child links, progress updates, health, archive, and restore actions.
 
 **Acceptance criteria:**
-- [ ] Goal cards show level and period, falling-behind badge, dates, target, progress source summary, parent context, child count, and child average progress
-- [ ] Goal detail shows title, level and period, category, priority, status, dates, reason, description, and target label
-- [ ] Goal detail shows parent breadcrumb with open action
-- [ ] Goal detail lists child goals with progress, health, and open actions
-- [ ] Add child action works from goal detail
-- [ ] Metric goals show current value, target value, and unit
-- [ ] Behind goals show actual and expected progress with text and icon
-- [ ] Milestones add, toggle complete, and delete as in Stage 1
-- [ ] Progress update form adapts to manual, metric, milestones, and children sources
-- [ ] Saving an update appends history with timestamp, body, progress snapshot, and metric value snapshot when relevant
-- [ ] Manual update changes manual progress; metric update changes current value
-- [ ] Updates list newest first and delete does not change current progress
-- [ ] Completed goals can be archived and archived goals can be restored
-- [ ] Archive action is unavailable for non-completed goals
-- [ ] Delete clears direct child parent links and task goal ids
-- [ ] Delete confirmation explains child unlink and task link cleanup
+- [x] Goal cards show level and period, falling-behind badge, dates, target, progress source summary, parent context, child count, and child average progress
+- [x] Goal detail shows title, level and period, category, priority, status, dates, reason, description, and target label
+- [x] Goal detail shows parent breadcrumb with open action
+- [x] Goal detail lists child goals with progress, health, and open actions
+- [x] Add child action works from goal detail
+- [x] Metric goals show current value, target value, and unit
+- [x] Behind goals show actual and expected progress with text and icon
+- [x] Milestones add, toggle complete, and delete as in Stage 1
+- [x] Progress update form adapts to manual, metric, milestones, and children sources
+- [x] Saving an update appends history with timestamp, body, progress snapshot, and metric value snapshot when relevant
+- [x] Manual update changes manual progress; metric update changes current value
+- [x] Updates list newest first and delete does not change current progress
+- [x] Completed goals can be archived and archived goals can be restored
+- [x] Archive action is unavailable for non-completed goals
+- [x] Delete clears direct child parent links and task goal ids
+- [x] Delete confirmation explains child unlink and task link cleanup
 
 **Verification:**
-- [ ] Browser create goal chain, add manual and metric updates, toggle milestones, archive and restore, delete a parent with a child
-- [ ] Reload preserves updates, archive state, and unlinked children
+- [x] Browser create goal chain, add manual and metric updates, toggle milestones, archive and restore, delete a parent with a child
+- [x] Reload preserves updates, archive state, and unlinked children
 
 **Dependencies:** Tasks 1 and 2
 
@@ -110,16 +110,16 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Adjust existing planner views to version 2 data while full Plan and Dashboard upgrades land in later PRs.
 
 **Acceptance criteria:**
-- [ ] Annual view lists active annual goals with new fields
-- [ ] Progress calls pass all goals for child rollup
-- [ ] Archived goals are excluded from existing lists, summaries, and category counts
-- [ ] Category delete still reassigns goals
-- [ ] Existing dashboard, task, journal, quick action, and alignment behavior still works
+- [x] Annual view lists active annual goals with new fields
+- [x] Progress calls pass all goals for child rollup
+- [x] Archived goals are excluded from existing lists, summaries, and category counts
+- [x] Category delete still reassigns goals
+- [x] Existing dashboard, task, journal, quick action, and alignment behavior still works
 
 **Verification:**
-- [ ] `./node_modules/.bin/tsc --noEmit`
-- [ ] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
-- [ ] Browser smoke on planner and existing app views
+- [x] `./node_modules/.bin/tsc --noEmit`
+- [x] `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`
+- [x] Browser smoke on planner and existing app views
 
 **Dependencies:** Task 3
 
@@ -133,11 +133,11 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 
 ### Checkpoint: PR 1
 
-- [ ] TypeScript and build pass
-- [ ] Version 1 data migrates without loss
-- [ ] Goal CRUD works with five levels, dates, metrics, updates, health, and archive
-- [ ] Existing Pomodoro, Calendar, Journal, and World flows still work
-- [ ] PR 1 opened for review
+- [x] TypeScript and build pass
+- [x] Version 1 data migrates without loss
+- [x] Goal CRUD works with five levels, dates, metrics, updates, health, and archive
+- [x] Existing Pomodoro, Calendar, Journal, and World flows still work
+- [x] PR 1 opened for review
 
 ## PR 2: Plan workspace and period views
 
