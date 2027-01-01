@@ -247,21 +247,21 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Add pure helpers for review snapshots, daily Journal context, and auto-draft generation.
 
 **Acceptance criteria:**
-- [ ] Review goals include goals whose period lies fully inside the review period
-- [ ] Archived completed goals are included and marked archived
-- [ ] Tasks in review period use `scheduledDate` within range
-- [ ] Goal updates in period use update creation date within range
-- [ ] Snapshot returns goal count, completed count, average progress, falling-behind goals, overdue milestones, and latest updates
-- [ ] Daily snapshot returns journal mood and excerpt when the entry exists
-- [ ] Draft wins list completed goals and tasks capped at five
-- [ ] Draft blockers list falling-behind goals with actual and expected progress and overdue milestones capped at five
-- [ ] Draft lessons field is empty
-- [ ] Draft next priorities list incomplete goals from period and goals from next period at same level capped at five
-- [ ] Saved reviews normalize by cadence, valid period key, dates, text, timestamps, and unique cadence plus period key
+- [x] Review goals include goals whose period lies fully inside the review period
+- [x] Archived completed goals are included and marked archived
+- [x] Tasks in review period use `scheduledDate` within range
+- [x] Goal updates in period use update creation date within range
+- [x] Snapshot returns goal count, completed count, average progress, falling-behind goals, overdue milestones, and latest updates
+- [x] Daily snapshot returns journal mood and excerpt when the entry exists
+- [x] Draft wins list completed goals and tasks capped at five
+- [x] Draft blockers list falling-behind goals with actual and expected progress and overdue milestones capped at five
+- [x] Draft lessons field is empty
+- [x] Draft next priorities list incomplete goals from period and goals from next period at same level capped at five
+- [x] Saved reviews normalize by cadence, valid period key, dates, text, timestamps, and unique cadence plus period key
 
 **Verification:**
-- [ ] `./node_modules/.bin/tsc --noEmit`
-- [ ] Browser seeded data checks through Reviews view in Task 9
+- [x] `./node_modules/.bin/tsc --noEmit`
+- [x] Browser seeded data checks through Reviews view in Task 9
 
 **Dependencies:** Task 1
 
@@ -276,26 +276,26 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 **Description:** Build the Reviews workspace with five cadences, live snapshots, editable auto-drafts, saved history, and Journal link.
 
 **Acceptance criteria:**
-- [ ] Planner sidebar includes Reviews
-- [ ] Reviews has Daily, Weekly, Monthly, Quarterly, and Yearly tabs
-- [ ] Each tab has matching period navigation with previous, next, and current period actions
-- [ ] Live snapshot shows goals, progress, falling-behind goals, updates, and tasks
-- [ ] Daily review shows Journal morning mood, evening mood, excerpt, and Open Journal action
-- [ ] Unsaved period shows auto-draft in editable Wins, Blockers, Lessons, Next priorities, and Notes fields
-- [ ] Saved review loads instead of draft when returning to period
-- [ ] Save creates or updates one review per cadence and period key
-- [ ] Saved indicator appears in period navigator
-- [ ] Saved review history lists periods newest first and opens selected period
-- [ ] Reload preserves saved reviews
-- [ ] Backup export and import restore goals and reviews
-- [ ] Layout works at 320, 390, and 1280
+- [x] Planner sidebar includes Reviews
+- [x] Reviews has Daily, Weekly, Monthly, Quarterly, and Yearly tabs
+- [x] Each tab has matching period navigation with previous, next, and current period actions
+- [x] Live snapshot shows goals, progress, falling-behind goals, updates, and tasks
+- [x] Daily review shows Journal morning mood, evening mood, excerpt, and Open Journal action
+- [x] Unsaved period shows auto-draft in editable Wins, Blockers, Lessons, Next priorities, and Notes fields
+- [x] Saved review loads instead of draft when returning to period
+- [x] Save creates or updates one review per cadence and period key
+- [x] Saved indicator appears in period navigator
+- [x] Saved review history lists periods newest first and opens selected period
+- [x] Reload preserves saved reviews
+- [x] Backup export and import restore goals and reviews
+- [x] Layout works at 320, 390, and 1280
 
 **Verification:**
-- [ ] Browser save and edit reviews for all five cadences
-- [ ] Reload and open a past review from history
-- [ ] Test daily Journal snapshot and link
-- [ ] Export backup, clear data, import backup, verify reviews and goals
-- [ ] Mobile overflow check
+- [x] Browser save and edit reviews for all five cadences
+- [x] Reload and open a past review from history
+- [x] Test daily Journal snapshot and link
+- [x] Export backup, clear data, import backup, verify reviews and goals
+- [x] Mobile overflow check
 
 **Dependencies:** Tasks 5, 7, and 8
 
@@ -308,11 +308,11 @@ Stage 2 is delivered in four PRs. Open each PR from `main` after the previous on
 
 ### Checkpoint: PR 3
 
-- [ ] Reviews for all five cadences auto-draft, save, edit, and reload
-- [ ] Daily review links to Journal and shows the day's entry
-- [ ] Backup round trip keeps version 2 goals and reviews
-- [ ] Mobile layouts pass at 320, 390, and 1280
-- [ ] PR 3 opened for review
+- [x] Reviews for all five cadences auto-draft, save, edit, and reload
+- [x] Daily review links to Journal and shows the day's entry
+- [x] Backup round trip keeps version 2 goals and reviews
+- [x] Mobile layouts pass at 320, 390, and 1280
+- [x] PR 3 opened for review
 
 ## PR 4: Dashboard, categories, documentation
 

@@ -4,10 +4,12 @@ import React, { useEffect, useState } from 'react';
 import {
   Layers,
   LayoutDashboard,
+  NotebookPen,
   Target,
 } from 'lucide-react';
 import PlannerDashboard from '@/components/planner/PlannerDashboard';
 import PlannerPlanView from '@/components/planner/PlannerPlanView';
+import PlannerReviewsView from '@/components/planner/PlannerReviewsView';
 import PlannerCategoriesView from '@/components/planner/PlannerCategoriesView';
 import GoalFormModal from '@/components/planner/GoalFormModal';
 import GoalDetailModal from '@/components/planner/GoalDetailModal';
@@ -36,10 +38,11 @@ import type {
   PlannerCategory,
   PlannerData,
   PlannerGoal,
+  PlannerReview,
   PlannerTask,
 } from '@/lib/planner';
 
-type PlannerView = 'dashboard' | 'plan' | 'categories';
+type PlannerView = 'dashboard' | 'plan' | 'reviews' | 'categories';
 
 type GoalFormState = {
   goal?: PlannerGoal;
@@ -51,6 +54,7 @@ type GoalFormState = {
 const NAV_ITEMS: { id: PlannerView; label: string; Icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { id: 'plan', label: 'Plan', Icon: Target },
+  { id: 'reviews', label: 'Reviews', Icon: NotebookPen },
   { id: 'categories', label: 'Categories', Icon: Layers },
 ];
 
@@ -204,6 +208,22 @@ export default function Planner({
     }));
   };
 
+  const saveReview = (review: PlannerReview) => {
+    setData((prev) => ({
+      ...prev,
+      reviews: prev.reviews.some(
+        (item) =>
+          item.cadence === review.cadence && item.periodKey === review.periodKey,
+      )
+        ? prev.reviews.map((item) =>
+            item.cadence === review.cadence && item.periodKey === review.periodKey
+              ? review
+              : item,
+          )
+        : [...prev.reviews, review],
+    }));
+  };
+
   const deleteGoal = (goalId: string) => {
     const goal = data.goals.find((item) => item.id === goalId);
     if (!goal) return;
@@ -342,16 +362,18 @@ export default function Planner({
 
             <nav
               aria-label="Planner sections"
-              className="grid grid-cols-3 gap-1.5 lg:flex lg:flex-col lg:gap-2"
+              className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:flex lg:flex-col lg:gap-2"
             >
               {NAV_ITEMS.map(({ id, label, Icon }) => {
                 const active = view === id;
                 const count =
                   id === 'plan'
                     ? data.goals.filter((goal) => !goal.archivedAt).length
-                    : id === 'categories'
-                      ? data.categories.length
-                      : null;
+                    : id === 'reviews'
+                      ? data.reviews.length
+                      : id === 'categories'
+                        ? data.categories.length
+                        : null;
                 return (
                   <button
                     key={id}
@@ -428,6 +450,15 @@ export default function Planner({
               onRestoreGoal={restoreGoal}
               onDeleteGoal={deleteGoal}
               onAddTask={(date) => openQuickTask(date)}
+              onOpenJournal={onOpenJournal}
+            />
+          )}
+
+          {view === 'reviews' && (
+            <PlannerReviewsView
+              data={data}
+              tasks={tasks}
+              onSaveReview={saveReview}
               onOpenJournal={onOpenJournal}
             />
           )}

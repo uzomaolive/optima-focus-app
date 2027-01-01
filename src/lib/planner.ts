@@ -644,6 +644,53 @@ export const savePlannerTasks = (tasks: PlannerTask[]) => {
 export const linkedTasksForGoal = (tasks: PlannerTask[], goalId: string) =>
   tasks.filter((task) => task.goalIds?.includes(goalId));
 
+export const extractJournalPreview = (entry: unknown): PlannerJournalPreview | null => {
+  if (!isRecord(entry) || typeof entry.date !== 'string') return null;
+  const gratitudeText = Array.isArray(entry.gratitudes)
+    ? entry.gratitudes.filter((item): item is string => typeof item === 'string').join(' ')
+    : '';
+  const excerptSource = [
+    asString(entry.accomplished),
+    asString(entry.reflectionAnswer),
+    asString(entry.notes),
+    asString(entry.promise),
+    asString(entry.lookingForward),
+    asString(entry.improve),
+    asString(entry.tomorrow),
+    gratitudeText,
+  ].find((text) => text.trim().length > 0);
+  const mood =
+    typeof entry.mood === 'number' && entry.mood >= 1 && entry.mood <= 5
+      ? entry.mood
+      : null;
+  const morningMood =
+    typeof entry.morningMood === 'number' && entry.morningMood >= 1 && entry.morningMood <= 5
+      ? entry.morningMood
+      : null;
+  return {
+    date: entry.date,
+    mood,
+    morningMood,
+    excerpt: excerptSource ? excerptSource.trim().slice(0, 140) : '',
+  };
+};
+
+export const loadJournalPreviewForDate = (date: string): PlannerJournalPreview | null => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const saved = localStorage.getItem('optima-journal');
+    if (!saved) return null;
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return null;
+    const entry = parsed.filter(isRecord).find((item) => item.date === date);
+    return entry ? extractJournalPreview(entry) : null;
+  } catch (error) {
+    console.error('Failed to load journal entry:', error);
+    return null;
+  }
+};
+
 export const loadRecentJournalPreviews = (limit = 3): PlannerJournalPreview[] => {
   if (typeof window === 'undefined') return [];
 
@@ -654,39 +701,11 @@ export const loadRecentJournalPreviews = (limit = 3): PlannerJournalPreview[] =>
     if (!Array.isArray(parsed)) return [];
 
     return parsed
-      .filter(isRecord)
-      .map((entry) => {
-        if (typeof entry.date !== 'string') return null;
-        const gratitudeText = Array.isArray(entry.gratitudes)
-          ? entry.gratitudes.filter((item): item is string => typeof item === 'string').join(' ')
-          : '';
-        const excerptSource = [
-          asString(entry.accomplished),
-          asString(entry.reflectionAnswer),
-          asString(entry.notes),
-          asString(entry.promise),
-          asString(entry.lookingForward),
-          asString(entry.improve),
-          asString(entry.tomorrow),
-          gratitudeText,
-        ].find((text) => text.trim().length > 0);
-        if (!excerptSource) return null;
-        const mood =
-          typeof entry.mood === 'number' && entry.mood >= 1 && entry.mood <= 5
-            ? entry.mood
-            : null;
-        const morningMood =
-          typeof entry.morningMood === 'number' && entry.morningMood >= 1 && entry.morningMood <= 5
-            ? entry.morningMood
-            : null;
-        return {
-          date: entry.date,
-          mood,
-          morningMood,
-          excerpt: excerptSource.trim().slice(0, 140),
-        } satisfies PlannerJournalPreview;
-      })
-      .filter((entry): entry is PlannerJournalPreview => entry !== null)
+      .map(extractJournalPreview)
+      .filter(
+        (entry): entry is PlannerJournalPreview =>
+          entry !== null && entry.excerpt.length > 0,
+      )
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, limit);
   } catch (error) {
