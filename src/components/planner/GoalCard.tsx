@@ -130,7 +130,7 @@ export default function GoalCard({
         </h3>
       </button>
 
-      {!compact && parent && (
+      {parent && (
         <p className="mt-1 truncate text-[10px] font-bold text-[var(--foreground)] opacity-45">
           Part of {parent.title}
         </p>

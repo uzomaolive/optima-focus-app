@@ -27,7 +27,7 @@ The module map is in `SPEC-planner-capability-map.md`. The full contract is in `
 | 3 | planner-reviews | Tasks 8 to 9 | Reviews for daily, weekly, monthly, quarterly, and yearly periods with snapshots, drafts, saved history, and Journal context. |
 | 4 | planner-dashboard, docs | Tasks 10 to 12 | Dashboard cascade snapshot, falling-behind alerts, category updates, documentation, and full verification. |
 
-Open each PR against `main` after the prior PR is merged. Do not stack long-lived branches.
+PR 2 to PR 4 are stacked on the previous slice branch until PR 1 merges. Retarget each PR to `main` after its base PR merges. Keep branches short-lived.
 
 ## Task List
 
@@ -123,21 +123,21 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Phase 4: Dashboard, categories, documentation
 
-- [ ] Task 10: Update Dashboard with cascade snapshot and falling-behind alerts
+- [x] Task 10: Update Dashboard with cascade snapshot and falling-behind alerts
   - Acceptance: goal summary, progress ring, status breakdown, and category bars use active non-archived goals across all levels; active goals show level badges and parent context sorted behind first then nearest end date; deadlines and milestones include all active levels; current quarter, month, week, and today cards show period label, goal count, average progress, and task completion for today, and open matching Plan tab and period; falling-behind section lists active behind goals sorted by gap with actual and expected progress and opens detail; section hidden when empty; today's priorities, upcoming tasks, journal entries, alignment summary, and quick actions keep working.
   - Verify: browser seeded data, forced past end date for behind goal, click-through from period cards and alert rows, archive exclusion, widths 320, 390, 1280.
   - Files: `src/components/planner/PlannerDashboard.tsx`, `src/components/Planner.tsx`.
   - Size: Medium.
   - Depends on: Tasks 5, 7, and 9.
 
-- [ ] Task 11: Update Categories for goals across all levels
+- [x] Task 11: Update Categories for goals across all levels
   - Acceptance: category cards count active non-archived goals across all levels and average their progress; View Goals opens Plan with the category filter set on the current or Annual tab; filter persists while switching tabs; deleting a category moves goals at every level to the fallback category; archived goals are excluded from counts.
   - Verify: browser create goals at multiple levels in one category, open category view, switch tabs, delete category and check reassignment.
   - Files: `src/components/planner/PlannerCategoriesView.tsx`, `src/components/planner/PlannerPlanView.tsx`, `src/components/Planner.tsx`.
   - Size: Small.
   - Depends on: Task 10.
 
-- [ ] Task 12: Update documentation and run full verification
+- [x] Task 12: Update documentation and run full verification
   - Acceptance: README documents goal cascade, goal dates and targets, progress sources, progress updates, falling-behind health, archive, Plan tabs, reviews from daily to yearly, and local-first storage; spec, plan, and todo match the implementation; all Stage 2 scenario checks pass.
   - Verify: `./node_modules/.bin/tsc --noEmit`; `NEXT_PUBLIC_BASE_PATH=/optima-focus-app npm run build`; `npm run lint` baseline check; full browser checklist including version 1 migration, backup round trip, and existing views.
   - Files: `README.md`, `SPEC-planner-goal-cascade.md`, `tasks/plan.md`, `tasks/todo.md`.
@@ -146,10 +146,11 @@ Open each PR against `main` after the prior PR is merged. Do not stack long-live
 
 ### Checkpoint: Complete
 
-- [ ] All success criteria in `SPEC-planner-goal-cascade.md` met
-- [ ] All four PRs opened in order and merged after review
-- [ ] Existing flows unaffected
-- [ ] No deploy attempted from a branch
+- [x] All success criteria in `SPEC-planner-goal-cascade.md` met
+- [x] All four PRs opened in order
+- [ ] All PRs merged after user review
+- [x] Existing flows unaffected
+- [x] No deploy attempted from a branch
 
 ## Risks and Mitigations
 

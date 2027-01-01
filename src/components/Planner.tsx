@@ -121,6 +121,14 @@ export default function Planner({
     window.scrollTo(0, 0);
   };
 
+  const openPlanPeriod = (level: GoalLevel, periodKey: string) => {
+    setPlanLevel(level);
+    setPlanPeriods((prev) => ({ ...prev, [level]: periodKey }));
+    setCategoryFilter(null);
+    setView('plan');
+    window.scrollTo(0, 0);
+  };
+
   const openAddGoal = () => setGoalForm({});
 
   const openAddGoalFor = (level: GoalLevel, periodKey: string) =>
@@ -423,12 +431,13 @@ export default function Planner({
               journalEntries={journalEntries}
               onAddGoal={openAddGoal}
               onAddTask={() => openQuickTask(plannerToday())}
-              onOpenGoals={() => switchView('plan')}
+              onOpenGoals={() => openPlanPeriod('annual', String(data.year))}
               onOpenGoal={(goalId) => setGoalDetailId(goalId)}
               onOpenCategory={openCategory}
               onOpenJournal={onOpenJournal}
               onOpenCalendar={onOpenCalendar}
               onOpenPomodoro={onOpenPomodoro}
+              onOpenPlan={openPlanPeriod}
             />
           )}
 
