@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   CheckCircle2,
@@ -14,11 +15,19 @@ import {
 import GoalCard from '@/components/planner/GoalCard';
 import {
   GOAL_STATUSES,
+  expectedProgress,
   formatPlannerDate,
+  goalHealth,
+  goalLevelLabel,
   goalProgress,
   plannerToday,
 } from '@/lib/planner';
+import {
+  defaultPeriodKey,
+  periodLabel,
+} from '@/lib/plannerPeriods';
 import type {
+  GoalLevel,
   PlannerCategory,
   PlannerData,
   PlannerGoal,
@@ -54,6 +63,7 @@ export default function PlannerDashboard({
   onOpenJournal,
   onOpenCalendar,
   onOpenPomodoro,
+  onOpenPlan,
 }: {
   data: PlannerData;
   tasks: PlannerTask[];
@@ -66,6 +76,7 @@ export default function PlannerDashboard({
   onOpenJournal?: () => void;
   onOpenCalendar?: () => void;
   onOpenPomodoro?: () => void;
+  onOpenPlan?: (level: GoalLevel, periodKey: string) => void;
 }) {
   const now = new Date();
   const hour = now.getHours();
@@ -94,8 +105,67 @@ export default function PlannerDashboard({
   const completedGoals = goals.filter((goal) => goal.status === 'completed').length;
   const activeGoalCards = [...goals]
     .filter((goal) => goal.status !== 'completed')
-    .sort((a, b) => a.endDate.localeCompare(b.endDate))
-    .slice(0, 3);
+    .sort((a, b) => {
+      const aBehind = goalHealth(a, allGoals, today) === 'behind' ? 0 : 1;
+      const bBehind = goalHealth(b, allGoals, today) === 'behind' ? 0 : 1;
+      return aBehind - bBehind || a.endDate.localeCompare(b.endDate);
+    })
+    .slice(0, 4);
+  const behindGoals = goals
+    .map((goal) => ({
+      goal,
+      progress: goalProgress(goal, allGoals),
+      expected: expectedProgress(goal, today),
+    }))
+    .filter((item) => goalHealth(item.goal, allGoals, today) === 'behind')
+    .sort(
+      (a, b) =>
+        b.expected - b.progress - (a.expected - a.progress) ||
+        a.goal.title.localeCompare(b.goal.title),
+    );
+  const periodCards = (
+    [
+      { level: 'quarterly', label: 'Quarter' },
+      { level: 'monthly', label: 'Month' },
+      { level: 'weekly', label: 'Week' },
+      { level: 'daily', label: 'Today' },
+    ] as { level: GoalLevel; label: string }[]
+  ).map(({ level, label }) => {
+    const periodKey = defaultPeriodKey(level, data.year, today);
+    const periodGoals = goals.filter(
+      (goal) => goal.level === level && goal.periodKey === periodKey,
+    );
+    const progress =
+      periodGoals.length > 0
+        ? Math.round(
+            periodGoals.reduce(
+              (total, goal) => total + goalProgress(goal, allGoals),
+              0,
+            ) / periodGoals.length,
+          )
+        : 0;
+    let taskDone: number | null = null;
+    let taskTotal: number | null = null;
+    if (level === 'daily') {
+      const dayTasks = tasks.filter(
+        (task) =>
+          task.scheduledDate === periodKey ||
+          (!task.completed && !task.scheduledDate && periodKey === today),
+      );
+      taskDone = dayTasks.filter((task) => task.completed).length;
+      taskTotal = dayTasks.length;
+    }
+    return {
+      level,
+      label,
+      periodKey,
+      periodLabel: periodLabel(level, periodKey),
+      count: periodGoals.length,
+      progress,
+      taskDone,
+      taskTotal,
+    };
+  });
   const upcomingDeadlines = [...goals]
     .filter((goal) => goal.status !== 'completed' && goal.endDate)
     .sort((a, b) => a.endDate.localeCompare(b.endDate))
@@ -209,7 +279,7 @@ export default function PlannerDashboard({
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard label="Active goals" value={String(goals.length)} detail="across all levels" />
-        <SummaryCard label="Average progress" value={`${averageProgress}%`} detail="across all goals" />
+        <SummaryCard label="Average progress" value={`${averageProgress}%`} detail="across active goals" />
         <SummaryCard label="Completed" value={String(completedGoals)} detail="goals achieved" />
         <SummaryCard
           label="Linked tasks"
@@ -217,6 +287,108 @@ export default function PlannerDashboard({
           detail={linkedTasks.length > 0 ? `${linkedProgress}% alignment` : 'Link tasks to goals'}
         />
       </section>
+
+      <section className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[var(--planner-accent)]">
+              Current period
+            </p>
+            <h2 className="mt-1 text-lg font-black tracking-tight text-[var(--foreground)]">
+              Your cascade right now
+            </h2>
+          </div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-45">
+            Open a card to plan
+          </p>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {periodCards.map((card) => (
+            <button
+              key={card.level}
+              type="button"
+              onClick={() => onOpenPlan?.(card.level, card.periodKey)}
+              disabled={!onOpenPlan}
+              className="flex min-w-0 flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface-secondary)] p-4 text-left transition hover:border-[var(--planner-accent-border)] disabled:cursor-default disabled:hover:border-[var(--border)]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] font-black uppercase tracking-widest text-[var(--planner-accent)]">
+                  {card.label}
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--planner-accent)]"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="mt-1 truncate text-xs font-black tracking-tight text-[var(--foreground)]">
+                {card.periodLabel}
+              </p>
+              <p className="mt-3 text-2xl font-black tracking-tight text-[var(--foreground)]">
+                {card.progress}%
+              </p>
+              <p className="mt-0.5 text-[10px] font-bold text-[var(--foreground)] opacity-50">
+                {card.count} {card.count === 1 ? 'goal' : 'goals'}
+                {card.taskTotal !== null
+                  ? ` · ${card.taskDone}/${card.taskTotal} tasks done`
+                  : ''}
+              </p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--surface)]">
+                <div
+                  className="h-full rounded-full bg-[var(--planner-accent)] transition-all duration-500"
+                  style={{ width: `${card.progress}%` }}
+                />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {behindGoals.length > 0 && (
+        <section className="rounded-[2rem] border border-amber-200 bg-amber-50/70 p-5 sm:p-6 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-700 dark:text-amber-300">
+                Needs attention
+              </p>
+              <h2 className="mt-1 text-lg font-black tracking-tight text-amber-800 dark:text-amber-200">
+                Falling behind
+              </h2>
+            </div>
+            <AlertTriangle
+              className="h-5 w-5 text-amber-600 dark:text-amber-300"
+              aria-hidden="true"
+            />
+          </div>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {behindGoals.map(({ goal, progress, expected }) => (
+              <li key={goal.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenGoal(goal.id)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-200/70 bg-[var(--surface)] px-3 py-2.5 text-left transition hover:border-amber-400 dark:border-amber-500/20"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-bold text-[var(--foreground)]">
+                      {goal.title}
+                    </span>
+                    <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-widest text-[var(--foreground)] opacity-50">
+                      {goalLevelLabel(goal.level)} · {periodLabel(goal.level, goal.periodKey)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-xs font-black text-amber-700 dark:text-amber-300">
+                      {progress}% / {expected}%
+                    </span>
+                    <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-widest text-amber-700/70 dark:text-amber-300/70">
+                      actual / expected
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
